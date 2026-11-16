@@ -1,6 +1,15 @@
 #ifndef FILE_READER_H
 #define FILE_READER_H
 
-void processDocument(const char*filepath);
+#define MAX_WORDS 2000
+#define MAX_WORD_LEN 50
+
+typedef struct{
+    int doc_id;
+    char filename[100];
+    char words[MAX_WORDS][MAX_WORD_LEN];
+    int word_count;
+}Document;
+void processDocument(const char*filepath,Document*doc);
 
 #endif
