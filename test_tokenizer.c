@@ -1,0 +1,55 @@
+#include <stdio.h>
+#include <string.h>
+#include "tokenizer.h"
+
+static int passed = 0, failed = 0;
+
+/* Run tokenize() on one input and compare the result with what you expect. */
+static void check(const char *input, int expected_count, const char *expected[])
+{
+    char tokens[20][MAX_WORD_LEN];
+    int n = tokenize(input, tokens, 20);
+    int ok = (n == expected_count);
+    for (int i = 0; ok && i < n; i++)
+        if (strcmp(tokens[i], expected[i]) != 0) ok = 0;
+
+    printf("%s  \"%s\" -> %d token(s):", ok ? "PASS" : "FAIL", input, n);
+    for (int i = 0; i < n; i++) printf(" [%s]", tokens[i]);
+    printf("\n");
+    ok ? passed++ : failed++;
+}
+
+int main(void)
+{
+    /* 1. Stopword list */
+    int sw = load_stopwords("stopwords.txt");
+    printf("Loaded %d stopwords\n", sw);
+    printf("is_stopword(\"the\") = %d (expect 1)\n", is_stopword("the"));
+    printf("is_stopword(\"energy\") = %d (expect 0)\n\n", is_stopword("energy"));
+
+    /* 2. to_lowercase */
+    char s[] = "HeLLo WORLD";
+    to_lowercase(s);
+    printf("to_lowercase -> \"%s\" (expect \"hello world\")\n\n", s);
+
+    /* 3. tokenize: edit the expected answers to match YOUR team's rules */
+    const char *e1[] = {"hello", "world"};
+    check("Hello World!", 2, e1);
+    const char *e2[] = {"renewable", "energy"};
+    check("renewable-energy", 2, e2);
+    check("", 0, NULL);
+    check("!!!  @@@  ###", 0, NULL);
+    const char *e3[] = {"energy", "energy"};
+    check("energy    energy", 2, e3);
+
+    /* 4. Whole pipeline on Member 1's file */
+    static Document doc;            /* static: struct is ~100 KB, too big for the stack */
+    processDocument("dummy.txt", &doc);
+    printf("\nBefore normalise: %d words\n", doc.word_count);
+    normalizeDocument(&doc);
+    printf("After normalise:  %d words\n", doc.word_count);
+    for (int i = 0; i < doc.word_count; i++) printf("  [%s]\n", doc.words[i]);
+
+    printf("\n%d passed, %d failed\n", passed, failed);
+    return failed ? 1 : 0;
+}
