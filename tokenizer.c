@@ -135,3 +135,30 @@ void normalizeDocument(Document *doc)
 
     free(clean); 
 }
+
+/*clean search query*/
+int normalizeQuery(const char *query, char terms[][MAX_WORD_LEN], int max_terms){
+    char tokens[MAX_QUERY_TOKENS][MAX_WORD_LEN]; //max 256 words bfr stopwords/repeats
+    int n=tokenize(query, tokens, MAX_QUERY_TOKENS); //tokenize
+    int count=0; //word count
+
+    for (int i=0; i<n && count<max_terms; i++){
+        if (is_stopword(tokens[i])) {
+            continue;  //skip stopwords
+        }
+        int duplicate=0; //check if repeat
+        for (int j=0; j<count; j++){
+            if(strcmp(terms[j], tokens[i])==0){
+                duplicate=1;
+                break; //if repeat, stop checking&skip
+            }
+        }
+    
+        if(!duplicate){
+            strcpy(terms[count], tokens[i]);
+            count++;
+        }
+    }
+    return count;
+}
+
