@@ -4,10 +4,10 @@
 
 static int passed = 0, failed = 0;
 
-/* Run tokenize() on one input and compare the result with what you expect. */
+
 static void check(const char *input, int expected_count, const char *expected[])
 {
-    char tokens[20][MAX_WORD_LEN];
+    char tokens[20][MAX_WORD_LEN]; //at most 20 result words
     int n = tokenize(input, tokens, 20);
     int ok = (n == expected_count);
     for (int i = 0; ok && i < n; i++)

@@ -40,7 +40,7 @@ int load_stopwords(const char *path)
     return stopword_count;
 }
 
-/*check if a word is stopword using binary search
+/*check if a word is stopword using bsearch
   yes=1, no=0*/
 int is_stopword(const char *word)
 {
@@ -80,19 +80,19 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
         }
         else if (c == '\'')
         {
-            /* apostrophe: skip it, so "don't" becomes "dont" */
+            /* skip apostrophe*/
         }
         else
         {
             if (len >= MIN_TOKEN_LEN && count < max_tokens)
             {                                   /*at least 2 letters needed*/
-                current[len] = '\0';            /* finish the string  */
-                strcpy(tokens[count], current); /* save it            */
+                current[len] = '\0';            
+                strcpy(tokens[count], current); 
                 count++;
             }
-            len = 0; /* start a new word   */
+            len = 0; 
             if (c == '\0')
-                break; /* end of text: stop  */
+                break; 
         }
     }
     return count;
@@ -101,7 +101,7 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
 /*clean all words: spilt, lowercase, remove stopwords. then save them back into it*/
 void normalizeDocument(Document *doc)
 {
-    /* use separate arrays, so spiltting words doesnt overwrite unread words*/
+    /*temporary space for word spilt*/
     char (*clean)[MAX_WORD_LEN] = malloc(MAX_WORDS * sizeof *clean);
     if (clean == NULL)
     {
@@ -110,19 +110,18 @@ void normalizeDocument(Document *doc)
     }
 
     int clean_count = 0;
-    char tokens[MAX_WORD_LEN][MAX_WORD_LEN]; /* tokens from ONE raw word */
+    char tokens[MAX_WORD_LEN][MAX_WORD_LEN]; 
 
-    for (int i = 0; i < doc->word_count; i++)
-    {
-        int n = tokenize(doc->words[i], tokens, MAX_WORD_LEN);
+    for (int i = 0; i < doc->word_count; i++){ //every raw word
+        int n = tokenize(doc->words[i], tokens, MAX_WORD_LEN); //spilt
 
-        for (int j = 0; j < n; j++)
+        for (int j = 0; j < n; j++) //every piece
         {
-            if (is_stopword(tokens[j]))
-                continue; /* drop stopwords   */
-            if (clean_count >= MAX_WORDS)
-                break; /* array is full    */
-            strcpy(clean[clean_count], tokens[j]);
+            if (is_stopword(tokens[j])) //skip stopword
+                continue; 
+            if (clean_count >= MAX_WORDS) //stop if array is full
+                break; 
+            strcpy(clean[clean_count], tokens[j]); //keep
             clean_count++;
         }
     }
@@ -132,7 +131,7 @@ void normalizeDocument(Document *doc)
     {
         strcpy(doc->words[i], clean[i]);
     }
-    doc->word_count = clean_count;
+    doc->word_count = clean_count; //update word count
 
-    free(clean); /* always free what you malloc */
+    free(clean); 
 }
