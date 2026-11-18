@@ -65,7 +65,7 @@ int main(void)
     q2 == 0 ? passed++ : failed++;
     /* 4. Whole pipeline on Member 1's file */
     static Document doc;            /* static: struct is ~100 KB, too big for the stack */
-    processDocument("dummy.txt", &doc);
+    processDocument("test_docs/dummy.txt", &doc);
     printf("\nBefore normalise: %d words\n", doc.word_count);
     normalizeDocument(&doc);
     printf("After normalise:  %d words\n", doc.word_count);

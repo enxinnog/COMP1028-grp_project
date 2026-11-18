@@ -79,13 +79,11 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
             }
         }
         else if (c == '\'')
-        {
-            /* skip apostrophe*/
-        }
+        {/* skip apostrophe*/}
         else
         {
             if (len >= MIN_TOKEN_LEN && count < max_tokens)
-            {                                   /*at least 2 letters needed*/
+            { /*at least 2 letters needed*/
                 current[len] = '\0';            
                 strcpy(tokens[count], current); 
                 count++;
