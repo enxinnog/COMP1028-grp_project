@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dirent.h>
 
 void processDocument(const char*filepath,Document* doc){
     (*doc).word_count=0;
@@ -21,4 +22,27 @@ void processDocument(const char*filepath,Document* doc){
             }
     }
     fclose(file);
+}
+int loadDirectory(const char*dirpath, Document collection[],int max_docs){
+    DIR*dir;
+    struct dirent*ent;
+    int doc_count=0;
+
+    if ((dir=opendir(dirpath))!=NULL){
+        while ((ent=readdir(dir))!= NULL && doc_count<max_docs){
+            if (strstr((*ent).d_name,".txt")!=NULL){
+                char full_path[256];
+                snprintf(full_path,sizeof(full_path),"%s/%s",dirpath,(*ent).d_name);
+                collection[doc_count].doc_id=doc_count+1;
+                strcpy(collection[doc_count].filename,(*ent).d_name);
+                processDocument(full_path,&collection[doc_count]);
+
+                doc_count++;
+            }
+        }
+        closedir(dir);
+    }else{
+        printf("Error:Could not open directory '%s'\n",dirpath);
+    }
+    return doc_count;
 }
