@@ -48,7 +48,7 @@ int is_stopword(const char *word)
 }
 
 
-/*change every letter in sting to lowercase*/
+/*change every letter in string to lowercase*/
 void to_lowercase(char *s)
 {
     for (int i = 0; s[i] != '\0'; i++)
@@ -98,10 +98,10 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
     return count;
 }
 
-/*clean all words: spilt, lowercase, remove stopwords. then save them back into it*/
+/*clean all words: split, lowercase, remove stopwords. then save them back into it*/
 void normalizeDocument(Document *doc)
 {
-    /*temporary space for word spilt*/
+    /*temporary space for word split*/
     char (*clean)[MAX_WORD_LEN] = malloc(MAX_WORDS * sizeof *clean);
     if (clean == NULL)
     {
@@ -113,7 +113,7 @@ void normalizeDocument(Document *doc)
     char tokens[MAX_WORD_LEN][MAX_WORD_LEN]; 
 
     for (int i = 0; i < doc->word_count; i++){ //every raw word
-        int n = tokenize(doc->words[i], tokens, MAX_WORD_LEN); //spilt
+        int n = tokenize(doc->words[i], tokens, MAX_WORD_LEN); //split
 
         for (int j = 0; j < n; j++) //every piece
         {

@@ -41,6 +41,15 @@ int main(void)
     check("!!!  @@@  ###", 0, NULL);
     const char *e3[] = {"energy", "energy"};
     check("energy    energy", 2, e3);
+    const char *e4[]={"ro","gram","ing"};
+    check("P@RO#$GRAM**M()ing",3,e4);
+    const char *e5[]={"apples"};
+    check("1234apples456",1,e5);
+    const char *e6[] = {"dont"};
+    check("Don't",1,e6);
+    check("a b c",0,NULL);
+    check(NULL,0,NULL);
+
 
     /* 4. Whole pipeline on Member 1's file */
     static Document doc;            /* static: struct is ~100 KB, too big for the stack */
