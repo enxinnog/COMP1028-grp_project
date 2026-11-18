@@ -51,6 +51,18 @@ int main(void)
     check(NULL,0,NULL);
 
 
+        /* normalizeQuery: same rules + stopwords + duplicates removed */
+    char terms[20][MAX_WORD_LEN];
+    int q = normalizeQuery("The Renewable ENERGY energy!!", terms, 20);
+    int q_ok = (q == 2 && strcmp(terms[0], "renewable") == 0 && strcmp(terms[1], "energy") == 0);
+    printf("%s  query \"The Renewable ENERGY energy!!\" -> %d term(s):", q_ok ? "PASS" : "FAIL", q);
+    for (int t = 0; t < q; t++) printf(" [%s]", terms[t]);
+    printf("\n");
+    q_ok ? passed++ : failed++;
+
+    int q2 = normalizeQuery("the and a", terms, 20);
+    printf("%s  query \"the and a\" -> %d term(s) (expect 0)\n", q2 == 0 ? "PASS" : "FAIL", q2);
+    q2 == 0 ? passed++ : failed++;
     /* 4. Whole pipeline on Member 1's file */
     static Document doc;            /* static: struct is ~100 KB, too big for the stack */
     processDocument("dummy.txt", &doc);
