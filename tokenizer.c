@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h> /*isalpha,tolower*/
-#include <stdlib.h>
+#include <stdlib.h> 
 
 #define MAX_STOPWORDS 500
 
