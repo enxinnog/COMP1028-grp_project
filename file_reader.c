@@ -96,10 +96,6 @@ int processDocument(const char*filepath,Document* doc){
     }
     fclose(file);
 
-    if (doc->truncated_words>0){
-        printf("Warning: %d word(s) in '%s' were longer than %d characters and were shortened.\n",doc->truncated_words,filepath,MAX_WORD_LEN-1);
-    }
-
     if (doc->word_count == 0){
         printf("Warning: File '%s' is empty.\n",filepath);
         doc->status=DOC_EMPTY;
@@ -118,6 +114,7 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
     int i;
     size_t dir_len;
     const char*sep;
+    long total_truncated=0;
 
     if (dirpath==NULL || dirpath[0]=='\0'){
         fprintf(stderr,"Error: No directory given.\n");
@@ -195,12 +192,13 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         snprintf(collection[doc_count].filename,sizeof(collection[doc_count].filename),"%s",names[i]);
         snprintf(collection[doc_count].filepath,sizeof(collection[doc_count].filepath),"%s",full_path);
         doc_count++;
+        total_truncated+=collection[doc_count-1].truncated_words;
     }
     for (i=0;i<name_count;i++){
         free(names[i]);
     }
     free(names);
-    printf("Loaded %d document(s) from '%s' (%d skipped).\n",doc_count,dirpath,skipped);
+    printf("Loaded %d document(s) from '%s' (%d skipped, %ld long word(s) shortened).\n",doc_count,dirpath,skipped,total_truncated);
     return doc_count;
 }
 void freeDocuments(Document collection[],int doc_count){
