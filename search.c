@@ -1,8 +1,4 @@
 
-/*
- * search.c  -  Query parsing, indexed search, linear baseline, ranking
- * ----------------------------------------------------------------------
- */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,9 +6,6 @@
 #include "search.h"
 #include "sort_util.h"
 
-/* ------------------------------------------------------------------ */
-/* Query parsing                                                       */
-/* ------------------------------------------------------------------ */
 
 int query_parse(const char *text, const Tokenizer *tk, Query *q)
 {
@@ -27,7 +20,7 @@ int query_parse(const char *text, const Tokenizer *tk, Query *q)
     while (tokenizer_next_term(tk, &cursor, term, sizeof term,
                                &q->stopwords_removed) > 0) {
         int duplicate = 0;
-        for (i = 0; i < q->term_count; i++) {     /* already have it? */
+        for (i = 0; i < q->term_count; i++) {    
             if (strcmp(q->terms[i], term) == 0) {
                 duplicate = 1;
                 break;
@@ -38,7 +31,7 @@ int query_parse(const char *text, const Tokenizer *tk, Query *q)
             continue;
         }
         if (q->term_count == MAX_QUERY_TERMS) {
-            q->truncated = 1;                     /* ignore the rest  */
+            q->truncated = 1;                   
             break;
         }
         strcpy(q->terms[q->term_count], term);
@@ -47,22 +40,19 @@ int query_parse(const char *text, const Tokenizer *tk, Query *q)
     return q->term_count;
 }
 
-/* ------------------------------------------------------------------ */
-/* Ranking                                                             */
-/* ------------------------------------------------------------------ */
 
 static int compare_results(const void *a, const void *b)
 {
     const SearchResult *x = (const SearchResult *)a;
     const SearchResult *y = (const SearchResult *)b;
 
-    if (x->score != y->score) {                   /* 1. score, high first */
+    if (x->score != y->score) {                   
         return (x->score > y->score) ? -1 : 1;
     }
-    if (x->matched_count != y->matched_count) {   /* 2. more terms first  */
+    if (x->matched_count != y->matched_count) {   
         return (x->matched_count > y->matched_count) ? -1 : 1;
     }
-    return (x->doc_id < y->doc_id) ? -1 : (x->doc_id > y->doc_id); /* 3. */
+    return (x->doc_id < y->doc_id) ? -1 : (x->doc_id > y->doc_id); 
 }
 
 void search_rank(SearchResults *res)
@@ -83,15 +73,14 @@ void search_results_free(SearchResults *res)
     search_results_init(res);
 }
 
-/* Turn the per-document accumulator arrays into a compact results array,
- * keeping only documents with score > 0, then rank them.               */
+
 static int collect_results(SearchResults *out, int num_docs,
                            const long *score, const int *matched,
                            const unsigned long *mask)
 {
     int id, n = 0;
 
-    for (id = 1; id <= num_docs; id++) {          /* count matches  */
+    for (id = 1; id <= num_docs; id++) {     
         if (score[id] > 0) {
             n++;
         }
@@ -120,7 +109,6 @@ static int collect_results(SearchResults *out, int num_docs,
     return 1;
 }
 
-/* Allocate the three accumulator arrays (index 0 unused, IDs are 1..n). */
 static int alloc_accumulators(int num_docs, long **score, int **matched,
                               unsigned long **mask)
 {
@@ -137,9 +125,7 @@ static int alloc_accumulators(int num_docs, long **score, int **matched,
     return 1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Experiment B: indexed search                                        */
-/* ------------------------------------------------------------------ */
+
 
 int search_index(const InvertedIndex *idx, const Collection *col,
                  const Query *q, SearchResults *out)
@@ -158,16 +144,16 @@ int search_index(const InvertedIndex *idx, const Collection *col,
     }
 
     for (i = 0; i < q->term_count; i++) {
-        const TermNode *node = index_lookup(idx, q->terms[i]);  /* O(log U) */
+        const TermNode *node = index_lookup(idx, q->terms[i]);  
         const Posting *p;
         if (node == NULL) {
-            continue;                       /* term not in collection   */
+            continue;
         }
-        for (p = node->head; p != NULL; p = p->next) {   /* walk postings */
+        for (p = node->head; p != NULL; p = p->next) {
             if (p->doc_id < 1 || p->doc_id > num_docs) {
-                continue;                   /* defensive: corrupt index */
+                continue;
             }
-            score[p->doc_id] += p->freq;    /* score = sum of tf        */
+            score[p->doc_id] += p->freq;
             if ((mask[p->doc_id] & (1UL << i)) == 0) {
                 mask[p->doc_id] |= (1UL << i);
                 matched[p->doc_id]++;
@@ -183,9 +169,7 @@ int search_index(const InvertedIndex *idx, const Collection *col,
     return ok;
 }
 
-/* ------------------------------------------------------------------ */
-/* Experiment A: linear scan baseline (no index)                       */
-/* ------------------------------------------------------------------ */
+
 
 int search_linear(Collection *col, const Tokenizer *tk,
                   const Query *q, SearchResults *out)
@@ -203,15 +187,15 @@ int search_linear(Collection *col, const Tokenizer *tk,
         return 0;
     }
 
-    for (d = 0; d < col->count; d++) {      /* EVERY document ...       */
+    for (d = 0; d < col->count; d++) {
         Document *doc = &col->docs[d];
         const char *cursor = document_get_text(doc);
         if (cursor == NULL) {
             continue;
         }
-        /* ... EVERY word in it ...                                      */
+        
         while (tokenizer_next_term(tk, &cursor, term, sizeof term, NULL) > 0) {
-            for (i = 0; i < q->term_count; i++) {   /* ... vs each term */
+            for (i = 0; i < q->term_count; i++) {
                 if (strcmp(term, q->terms[i]) == 0) {
                     score[doc->id]++;
                     if ((mask[doc->id] & (1UL << i)) == 0) {
@@ -232,9 +216,7 @@ int search_linear(Collection *col, const Tokenizer *tk,
     return ok;
 }
 
-/* ------------------------------------------------------------------ */
-/* Display                                                             */
-/* ------------------------------------------------------------------ */
+
 
 void search_print(FILE *out, const SearchResults *res,
                   const Collection *col, const InvertedIndex *idx, int top_k)
