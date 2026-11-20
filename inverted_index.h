@@ -3,40 +3,50 @@
 
 #include <stddef.h>
 #include "file_reader.h"
+#include "tokenizer.h"
 
-struct Posting
+typedef struct Posting
 {
     int doc_id;
     int term_freq;
     struct Posting *next;
-}
+} Posting;
 
-struct IndexNode
+typedef struct IndexNode
 {
     char *term;
     int doc_freq;
     int total_freq;
     struct Posting *postings;
-    struct IndexNode *next;
-}
+    struct IndexNode *left;
+    struct IndexNode *right;
+} IndexNode;
 
-struct InvertedIndex
+typedef struct
 {
-    struct IndexNode *head;
+    IndexNode *root;
     size_t unique_terms;
     size_t total_postings;
-    size_t total_occurrences;
-}
+    size_t total_docs;
+    size_t stopwords_removed;
+    size_t memory_bytes;
+    int num_docs;
+    int built;
+    double build_time;
+} InvertedIndex;
 
-struct InvertedIndex *
-createIndex(void);
-void freeIndex(struct InvertedIndex *index);
+void Index_Inside(InvertedIndex *index);
+void index_Free(InvertedIndex *index);
 
-int addterm(struct InvertedIndex *index, const char *term, int doc_id);
-int buildIndexfromDocuments(struct InvertedIndex *index, const struct Document *doc);
-int buildIndexfromCollection(struct InvertedIndex *index, const Document collection[], int num_docs);
+int Addterm(InvertedIndex *index, const char *term, int doc_id);
+int Index_addposting(InvertedIndex *index, const char *term, int doc_id, int term_freq);
+const IndexNode *Index_findterm(const InvertedIndex *index, const char *term);
+int Index_termfreq(const IndexNode *node, int doc_id);
+int Index_build(InvertedIndex *index, collection_t *collection, const tokenize *tk);
+int Index_height(const InvertedIndex *index);
 
-const struct IndexNode *findTerm(const struct InvertedIndex *index, const char *term);
-size_t estimateIndexMemoryBytes(const struct InvertedIndex *index);
+void Index_traverse_inorder(const InvertedIndex *index, void (*call)(const IndexNode *, void *), void *context);
+void Index_traverse_preorder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
+void Index_printterm(const IndexNode *node, int max_postings);
 
 #endif
