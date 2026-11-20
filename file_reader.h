@@ -3,7 +3,7 @@
 
 #define MAX_WORDS 5000
 #define MAX_WORD_LEN 50
-#define MAX_DOCS 200
+#define MAX_DOCS 2000
 #define MAX_FILENAME_LEN 256
 #define MAX_PATH_LEN 512
 
