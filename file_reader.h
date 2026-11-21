@@ -20,7 +20,7 @@ typedef struct{
     char filename[MAX_FILENAME_LEN];    
     char filepath[MAX_PATH_LEN];    
     char (*words)[MAX_WORD_LEN];    //heap array of MAX_WORDS raw words
-    int word_count; //words acually stored
+    int word_count; //words actually stored
     int truncated_words;    //words longer than 49 chars that were shortened
     long file_size; //size of the file in bytes
     int status; //DOC_NORMAL or DOC_EMPTY
