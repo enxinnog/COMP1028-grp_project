@@ -1,3 +1,4 @@
+//Chan Jun Enn 20801736
 #include "file_reader.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -5,13 +6,14 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <sys/stat.h>
-
-static int hasTxtExtension(const char*name){
+//check if a file name ends with ".txt".
+//case-insensitive.
+static int hasTxtExtension(const char*name){ 
     size_t len = strlen(name);
     const char*ext = ".txt";
     size_t i;
 
-    if(len<5){
+    if(len<5){      //need at least 1 character before ".txt"
         return 0;
     }
     for (i=0;i<4;i++){
@@ -22,6 +24,7 @@ static int hasTxtExtension(const char*name){
     return 1;
 }
 
+//check that a path is a normal file
 static int isRegularFile(const char*path){
     struct stat st;
     if (stat(path,&st)!=0){
@@ -29,11 +32,14 @@ static int isRegularFile(const char*path){
     }
     return S_ISREG(st.st_mode);
 }
-
+//qsort comparator for an array of strings.
+//sorts file names alphabetically using strcmp.
 static int compareNames (const void*a,const void*b){
     return strcmp(*(const char*const*)a,*(const char*const*)b);
 }
 
+//skip the UTF-8 "byte order mard" if the file starts with one.
+//no BOM, go back to the start of the file
 static void skipBOM(FILE*file){
     unsigned char bom[3];
     if (fread(bom,1,3,file)!=3 || bom[0]!=0xEF || bom[1]!=0xBB || bom[2]!=0xBF){
@@ -41,11 +47,16 @@ static void skipBOM(FILE*file){
     }
 }
 
+//read one .txt file into a Document.
+//doc: Document to fill (words,word_count,file_size,status).
+//Return DOC_NORMAL,DOC_EMPTY OR DOC_UNREADABLE.
+//allocates doc->words with mallow;free it with freeDocuments().
 int processDocument(const char*filepath,Document* doc){
     char word[MAX_WORD_LEN];
     FILE*file;
     int c;
 
+//start with empty values, in case we return early
     doc->words=NULL;
     doc->word_count=0;
     doc->truncated_words=0;
@@ -58,12 +69,15 @@ int processDocument(const char*filepath,Document* doc){
         return DOC_UNREADABLE;
     }
 
+    //file size in bytes: jump to the end and read the position
     if (fseek(file,0,SEEK_END)==0){
         doc->file_size=ftell(file);
     }
-    rewind(file);
+    rewind(file);   //back to the start before reading words
     skipBOM(file);
     
+    //heap, not stack: 5000 words x 50 chars = 250KB per document.
+    //Always MAX_WORDS slots, because the tokenizer writed up to MAX_WORDS words back to this array.
     doc->words=malloc(MAX_WORDS*sizeof*doc->words);
     if (doc->words==NULL){
         fprintf(stderr,"Error: Out of memory for '%s'.\n",filepath);
@@ -71,21 +85,23 @@ int processDocument(const char*filepath,Document* doc){
         return DOC_UNREADABLE;
     }
 
+    //read one whitespace-separated word at a time
     while (fscanf(file,"%49s",word)==1){
-        c=fgetc(file);
-        if (c!=EOF && !isspace(c)){
+        c=fgetc(file);  //if the next char is not a space, the word was longer than 49 chars: skip the rest.
+        if (c!=EOF && !isspace(c)){ 
             doc->truncated_words++;
             while ((c=fgetc(file))!=EOF && !isspace(c)){
                 ;
             }
         }
+        //array full: stop reading this file
         if (doc->word_count>=MAX_WORDS){
-            printf("Warning: '%s' has more than %d words; only the first %d were loaded.\n", filepath,MAX_WORDS,MAX_WORDS);
             break;
         }
-        strcpy(doc->words[doc->word_count],word);
+        strcpy(doc->words[doc->word_count],word);   //fscanf limited it to 49 chars
         doc->word_count++;
     }
+    //a read error happened: undo and report
     if (ferror(file)){
         fprintf(stderr,"Error: Failed while reading '%s'.\n",filepath);
         fclose(file);
@@ -95,7 +111,7 @@ int processDocument(const char*filepath,Document* doc){
         return DOC_UNREADABLE;
     }
     fclose(file);
-
+    //a file with only space also counts as empty
     if (doc->word_count == 0){
         printf("Warning: File '%s' is empty.\n",filepath);
         doc->status=DOC_EMPTY;
@@ -104,17 +120,22 @@ int processDocument(const char*filepath,Document* doc){
     }
     return doc->status;
 }
+
+//load every .txt file in a folder into a collection[]
+//return the number of documents loaded.
+//in alphabetical file-name order. Unreadable files are skipped.
 int loadDirectory(const char*dirpath, Document collection[],int max_docs){
     DIR*dir;
     struct dirent*ent;
-    char**names=NULL;
+    char**names=NULL;   //dynamic list of .txt file name
     int name_count=0,name_cap=0;
     int doc_count=0;
     int skipped=0;
+    int cut_docs=0; //document that reached MAX_WORDS and were cut off
     int i;
     size_t dir_len;
     const char*sep;
-    long total_truncated=0;
+    long total_truncated=0; //shortened long word, all documents
 
     if (dirpath==NULL || dirpath[0]=='\0'){
         fprintf(stderr,"Error: No directory given.\n");
@@ -125,10 +146,12 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         fprintf(stderr,"Error: Could not open directory '%s'\n",dirpath);
         return 0;
     }
+    //collect the names of all.txt files in the folder
     while ((ent=readdir(dir))!= NULL){
         if (!hasTxtExtension(ent->d_name)){
             continue;
         }
+        //list is full: double its size with realloc
         if (name_count==name_cap){
             int new_cap=(name_cap)==0?64:name_cap*2;
             char**bigger=realloc(names,(size_t)new_cap*sizeof(char*));
@@ -139,6 +162,7 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
             names=bigger;
             name_cap=new_cap;
         }
+        //copy the name
         names[name_count]=malloc(strlen(ent->d_name)+1);
         if (names[name_count]==NULL){
             fprintf(stderr,"Error: Out of memory while listing files.\n");
@@ -156,12 +180,13 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         free(names);
         return 0;
     }
-    
+    //sort the name
     qsort(names,(size_t)name_count,sizeof(char*),compareNames);
 
     dir_len=strlen(dirpath);
     sep=(dirpath[dir_len-1]=='/' || dirpath[dir_len-1]=='\\')?"":"/";
 
+    //load each file and give it the next ID
     for (i=0;i<name_count;i++){
         char full_path[MAX_PATH_LEN];
         int n;
@@ -175,6 +200,9 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
             skipped++;
             continue;
         }
+
+        //build "folder/file.txt"
+        //value>=buffer size, the path will cut off
         n=snprintf(full_path,sizeof(full_path),"%s%s%s",dirpath,sep,names[i]);
         if (n<0||(size_t)n>=sizeof(full_path)){
             fprintf(stderr,"Warning: Skipping '%s' (path too long).\n",names[i]);
@@ -185,22 +213,31 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
             continue;
         }
         if(processDocument(full_path,&collection[doc_count])==DOC_UNREADABLE){
-            skipped++;
+            skipped++;  //unreadable files get no ID
             continue;
         }
+        //IDs only count loaded files
         collection[doc_count].doc_id=doc_count+1;
         snprintf(collection[doc_count].filename,sizeof(collection[doc_count].filename),"%s",names[i]);
         snprintf(collection[doc_count].filepath,sizeof(collection[doc_count].filepath),"%s",full_path);
         doc_count++;
         total_truncated+=collection[doc_count-1].truncated_words;
+        
+        //a document with exactly MAX_WORDS words was cut off at the limit.
+        if (collection[doc_count-1].word_count>=MAX_WORDS){
+            cut_docs++;
+        }
     }
+    //the name list is no longer needed
     for (i=0;i<name_count;i++){
         free(names[i]);
     }
     free(names);
-    printf("Loaded %d document(s) from '%s' (%d skipped, %ld long word(s) shortened).\n",doc_count,dirpath,skipped,total_truncated);
+    printf("Loaded %d document(s) from '%s' (%d skipped, %ld long word(s) shortened, %d document(s) cut at %d words).\n",doc_count,dirpath,skipped,total_truncated,cut_docs,MAX_WORDS);
     return doc_count;
 }
+//free the word buffer of every loaded document
+//call before reloading a collection and before the program exists
 void freeDocuments(Document collection[],int doc_count){
     int i;
     for (i=0;i<doc_count;i++){
@@ -209,6 +246,7 @@ void freeDocuments(Document collection[],int doc_count){
         collection[i].word_count=0;
     }
 }
+//return the document with this ID, or NULL if invalid
 Document*findDocumentById(Document collection[],int doc_count,int doc_id){
     if(doc_id<1||doc_id>doc_count){
         return NULL;
@@ -216,6 +254,8 @@ Document*findDocumentById(Document collection[],int doc_count,int doc_id){
     return &collection[doc_id-1];
 }
 
+//print the full original text or a file, line by line
+//formatting and puntuation are shown
 void viewDocument(const char*filepath){
     FILE*file;
     char line[256];
@@ -229,9 +269,10 @@ void viewDocument(const char*filepath){
         fprintf(stderr,"Error: Cannot open file '%s' to view.\n",filepath);
         return;
     }
-    skipBOM(file);
+    skipBOM(file);  //do not print the hidden BOM bytes
 
     printf("\n=====================Document:%s=====================\n",filepath);
+    //fgets read up to 255 chars; longer lines are printed in pieces
     while (fgets(line,sizeof(line),file)!=NULL){
         printf("%s",line);
     }
