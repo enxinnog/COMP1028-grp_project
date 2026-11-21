@@ -43,6 +43,7 @@ void printCollectionStats(Document collection[],int doc_count){
     printf("%-22s %d\n","Empty documents:",empty_docs);
     printf("%-22s %d\n","Cut at MAX_WORDS:",cut_docs);
     printf("%-22s %ld\n","Total terms:",total_terms);
+    printf("%-22s %ld\n","Unique terms:",countCollectionUniqueTerms(collection,doc_count));
     printf("%-22s %.1f\n","Average terms/doc:",(double)total_terms/doc_count);
     printf("%-22s %s (%d terms)\n","Largest document:",collection[largest].filename,collection[largest].word_count);
     printf("%-22s %s (%d terms)\n","Smallest document:",collection[smallest].filename,collection[smallest].word_count);
@@ -101,6 +102,7 @@ void printDocumentStats(Document collection[],int doc_count,int max_rows){
     }
 }
 
+//print the statistics of a single document
 void printOneDocumentStats(const Document*doc){
     if (doc==NULL){
         printf("Invalid document ID.\n");
@@ -112,4 +114,42 @@ void printOneDocumentStats(const Document*doc){
     printf("%-15s %d\n","Unique terms:", countUniqueTerms(doc));
     printf("%-15s %ld bytes\n","Size:", doc->file_size);
     printf("=============================================\n");
+}
+
+long countCollectionUniqueTerms(Document collection[],int doc_count){
+    char (*all)[MAX_WORD_LEN];
+    long total=0;
+    long pos=0; //where the next document's words go in the big list
+    long unique;
+    long i;
+    int d;
+
+    //how many words in total? (to know how much memory we need)
+    for(d=0;d<doc_count;d++){
+        total+=collection[d].word_count;
+    }
+    if (total==0){
+        return 0;
+    }
+
+    //one big list for every word in the collection
+    all=malloc((size_t)total*sizeof*all);
+    if(all==NULL){
+        return -1;
+    }
+    for (d=0;d<doc_count;d++){
+        memcpy(all[pos],collection[d].words,(size_t)collection[d].word_count*sizeof*all);
+        pos+=collection[d].word_count;
+    }
+
+    //sort, then count where the word changes
+    qsort(all,(size_t)total,sizeof*all,compareWords);
+    unique=1;
+    for(i=1;i<total;i++){
+        if (strcmp(all[i],all[i-1])!=0){
+            unique++;
+        }
+    }
+    free(all);
+    return unique;
 }
