@@ -28,6 +28,9 @@ int main(int argc, char*argv[]){
     printf("\n---AFTER tokenizing (real terms) ---");
     printCollectionStats(collection,doc_count);
     
+    saveReportTxt("report.txt",collection,doc_count);
+    saveReportCsv("report.csv",collection,doc_count);
+    saveReportTxt("no_such_folder/report.txt",collection,doc_count);
     //ask for one document instead of printing a long table
     printf("\nEnter a document ID to see its statistics (1-%d):",doc_count);
     if (scanf("%d",&id)!=1){

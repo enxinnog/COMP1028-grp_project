@@ -8,7 +8,8 @@ static int compareWords(const void*a, const void*b){
     return strcmp((const char*)a,(const char*)b);
 }
 
-void printCollectionStats(Document collection[],int doc_count){
+//write collection statistics to any output
+void writeCollectionStats(FILE*out,Document collection[],int doc_count){
     long total_terms=0;
     int empty_docs=0;
     int cut_docs=0; //document that hit the MAX_WORDS limit
@@ -17,7 +18,7 @@ void printCollectionStats(Document collection[],int doc_count){
     int i;
 
     if (doc_count<=0){
-        printf("No documents loaded.\n");
+        fprintf(out,"No documents loaded.\n");
         return;
     }
 
@@ -38,16 +39,21 @@ void printCollectionStats(Document collection[],int doc_count){
             smallest=i;
         }
     }
-    printf("\n======================Collection Statistics======================\n");
-    printf("%-22s %d\n","Documents:",doc_count);
-    printf("%-22s %d\n","Empty documents:",empty_docs);
-    printf("%-22s %d\n","Cut at MAX_WORDS:",cut_docs);
-    printf("%-22s %ld\n","Total terms:",total_terms);
-    printf("%-22s %ld\n","Unique terms:",countCollectionUniqueTerms(collection,doc_count));
-    printf("%-22s %.1f\n","Average terms/doc:",(double)total_terms/doc_count);
-    printf("%-22s %s (%d terms)\n","Largest document:",collection[largest].filename,collection[largest].word_count);
-    printf("%-22s %s (%d terms)\n","Smallest document:",collection[smallest].filename,collection[smallest].word_count);
-    printf("===============================================================\n");
+    fprintf(out,"\n======================Collection Statistics====================\n");
+    fprintf(out,"%-22s %d\n","Documents:",doc_count);
+    fprintf(out,"%-22s %d\n","Empty documents:",empty_docs);
+    fprintf(out,"%-22s %d\n","Cut at MAX_WORDS:",cut_docs);
+    fprintf(out,"%-22s %ld\n","Total terms:",total_terms);
+    fprintf(out,"%-22s %ld\n","Unique terms:",countCollectionUniqueTerms(collection,doc_count));
+    fprintf(out,"%-22s %.1f\n","Average terms/doc:",(double)total_terms/doc_count);
+    fprintf(out,"%-22s %s (%d terms)\n","Largest document:",collection[largest].filename,collection[largest].word_count);
+    fprintf(out,"%-22s %s (%d terms)\n","Smallest document:",collection[smallest].filename,collection[smallest].word_count);
+    fprintf(out,"===============================================================\n");
+}
+
+//print collection statistics on the screen
+void printCollectionStats(Document collection[],int doc_count){
+    writeCollectionStats(stdout,collection,doc_count);
 }
 
 //count how many different words a document has
@@ -152,4 +158,48 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
     }
     free(all);
     return unique;
+}
+
+//save statistics as a readable text report
+//return 1 on sucess, 0 if the file cannot be created
+int saveReportTxt(const char*filename,Document collection[],int doc_count){
+    FILE*file;
+    int i;
+
+    file=fopen(filename,"w");   //create new / overwrite old
+    if (file==NULL){
+        printf("Error: Cannot create '%s'.\n",filename);
+        return 0;
+    }
+    fprintf(file,"Document Search System - Statistics Report\n");
+    writeCollectionStats(file,collection,doc_count);
+    //full table: All document
+    fprintf(file,"\n%-5s %-35s %8s %8s %8s\n","ID","File","Terms","Unique","Bytes");
+    fprintf(file,"---------------------------------------------------------------\n");
+    for(i=0;i<doc_count;i++){
+        fprintf(file,"%-5d %-35.35s %8d %8d %8ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,countUniqueTerms(&collection[i]),collection[i].file_size);
+    }
+    fclose(file);   //always close:save the data to disk
+    printf("Report saved to '%s'.\n",filename);
+    return 1;
+}
+
+//save per-document statistics as CSV
+//file names are in quotes in case a name contain a comma
+int saveReportCsv(const char*filename,Document collection[],int doc_count){
+    FILE*file;
+    int i;
+
+    file=fopen(filename,"w");
+    if (file==NULL){
+        printf("Error: Cannot create '%s'.\n",filename);
+        return 0;
+    }
+    fprintf(file,"doc_id,filename,terms,unique_terms,bytes\n");
+    for (i=0;i<doc_count;i++){
+        fprintf(file,"%d,\"%s\",%d,%d,%ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,countUniqueTerms(&collection[i]),collection[i].file_size);
+    }
+    fclose(file);
+    printf("CSV saved to '%s'.\n",filename);
+    return 1;
 }
