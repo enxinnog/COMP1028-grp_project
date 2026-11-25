@@ -16,8 +16,9 @@ typedef struct IndexNode
 {
     char *term;
     int doc_freq;
-    int total_freq;
-    struct Posting *postings;
+    long total_freq;
+    Posting *head;
+    Posting *tail;
     struct IndexNode *left;
     struct IndexNode *right;
 } IndexNode;
@@ -25,28 +26,31 @@ typedef struct IndexNode
 typedef struct
 {
     IndexNode *root;
-    size_t unique_terms;
-    size_t total_postings;
-    size_t total_docs;
-    size_t stopwords_removed;
+    long unique_terms;
+    long total_postings;
+    long total_terms;
     size_t memory_bytes;
+    int *doc_unique_terms;
+
     int num_docs;
     int built;
     double build_time;
 } InvertedIndex;
 
-void Index_Inside(InvertedIndex *index);
-void index_Free(InvertedIndex *index);
+void Index_init(InvertedIndex *index);
+void index_free(InvertedIndex *index);
 
-int Addterm(InvertedIndex *index, const char *term, int doc_id);
-int Index_addposting(InvertedIndex *index, const char *term, int doc_id, int term_freq);
-const IndexNode *Index_findterm(const InvertedIndex *index, const char *term);
-int Index_termfreq(const IndexNode *node, int doc_id);
-int Index_build(InvertedIndex *index, collection_t *collection, const tokenize *tk);
-int Index_height(const InvertedIndex *index);
+int index_add_term(InvertedIndex *index, const char *term, int doc_id);
+int index_add_posting(InvertedIndex *index, const char *term, int doc_id, int term_freq);
+int index_build(InvertedIndex *index, Document collection[], int doc_count);
 
-void Index_traverse_inorder(const InvertedIndex *index, void (*call)(const IndexNode *, void *), void *context);
-void Index_traverse_preorder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
-void Index_printterm(const IndexNode *node, int max_postings);
+const IndexNode *index_find_term(const InvertedIndex *index, const char *term);
+int index_term_freq(const IndexNode *node, int doc_id);
+int index_doc_unique_terms(const InvertedIndex *index, int doc_id);
+int index_height(const InvertedIndex *index);
+
+void index_traverse_inorder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
+void index_traverse_preoder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
+void index_print_term(const IndexNode *node, int max_postings);
 
 #endif
