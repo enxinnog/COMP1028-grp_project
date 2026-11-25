@@ -277,7 +277,6 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
 }
 
 //write test inside quotes for CSV
-
 static void writeCsvText(FILE*file,const char*text){
     fputc('"',file);
     for(;*text!='\0';text++){
@@ -301,7 +300,7 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
         printf("Error: Cannot create '%s'.\n",filename);
         return 0;
     }
-    fprintf(file,"query,rank,doc_id,ffilename,score\n");    //header row
+    fprintf(file,"query,rank,doc_id,filename,score\n");    //header row
     for(i=0;i<count;i++){
         doc=findDocumentById(collection,doc_count,doc_ids[i]);  //ID->file name
         writeCsvText(file,query);
