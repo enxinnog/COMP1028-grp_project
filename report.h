@@ -13,4 +13,5 @@ void writeCollectionStats(FILE*out, Document collection[],int doc_count);
 int saveReportTxt(const char*filename,Document collection[],int doc_count);
 int saveReportCsv(const char*filename,Document collection[],int doc_count);
 void writeIndexStats(FILE*out,Document collection[],int doc_count);
+int saveSearchResultsCsv(const char*filename, const char*query,const int doc_ids[],const long scores[],int count,Document collection[],int doc_count);
 #endif

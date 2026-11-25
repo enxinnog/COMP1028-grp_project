@@ -275,3 +275,45 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     free(list);
     free(copy);
 }
+
+//write test inside quotes for CSV
+
+static void writeCsvText(FILE*file,const char*text){
+    fputc('"',file);
+    for(;*text!='\0';text++){
+        if (*text=='"'){
+            fputc('"',file);    //double the quote
+        }
+        fputc(*text,file);
+    }
+    fputc('"',file);
+}
+
+//save ranked search results as CSV: query, rank, doc_id, filename, score
+//doc_ids[] and scores[] must already be sorted best first
+int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[],const long scores[],int count,Document collection[],int doc_count){
+    FILE*file;
+    Document*doc;
+    int i;
+
+    file=fopen(filename,"w");
+    if(file==NULL){
+        printf("Error: Cannot create '%s'.\n",filename);
+        return 0;
+    }
+    fprintf(file,"query,rank,doc_id,ffilename,score\n");    //header row
+    for(i=0;i<count;i++){
+        doc=findDocumentById(collection,doc_count,doc_ids[i]);  //ID->file name
+        writeCsvText(file,query);
+        fprintf(file,",%d,%d,",i+1,doc_ids[i]); //rank starts at 1
+        writeCsvText(file,doc!=NULL?doc->filename:"?"); //"?" if ID is invalid
+        fprintf(file,",%ld\n",scores[i]);
+    }
+    fclose(file);
+    if (count==0){
+        printf("No results for '%s' - saved an empty table to '%s'.\n",query,filename);
+    }else{
+        printf("%d result(s) saved to '%s'.\n",count,filename);
+    }
+    return 1;
+}
