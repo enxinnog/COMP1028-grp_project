@@ -27,6 +27,7 @@ int main(int argc, char*argv[]){
 
     printf("\n---AFTER tokenizing (real terms) ---");
     printCollectionStats(collection,doc_count);
+    writeIndexStats(stdout,collection,doc_count);
     
     saveReportTxt("report.txt",collection,doc_count);
     saveReportCsv("report.csv",collection,doc_count);

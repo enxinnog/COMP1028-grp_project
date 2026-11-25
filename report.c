@@ -161,7 +161,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
 }
 
 //save statistics as a readable text report
-//return 1 on sucess, 0 if the file cannot be created
+//return 1 on success, 0 if the file cannot be created
 int saveReportTxt(const char*filename,Document collection[],int doc_count){
     FILE*file;
     int i;
@@ -173,6 +173,8 @@ int saveReportTxt(const char*filename,Document collection[],int doc_count){
     }
     fprintf(file,"Document Search System - Statistics Report\n");
     writeCollectionStats(file,collection,doc_count);
+    writeIndexStats(file,collection,doc_count);
+
     //full table: All document
     fprintf(file,"\n%-5s %-35s %8s %8s %8s\n","ID","File","Terms","Unique","Bytes");
     fprintf(file,"---------------------------------------------------------------\n");
@@ -202,4 +204,74 @@ int saveReportCsv(const char*filename,Document collection[],int doc_count){
     fclose(file);
     printf("CSV saved to '%s'.\n",filename);
     return 1;
+}
+
+//index statistics calculated from the documents (the same numbers the inverted index must have)
+//per term, and the term found in the most document
+void writeIndexStats(FILE*out, Document collection[],int doc_count){
+    char (*list)[MAX_WORD_LEN]; //one entry per (term,document)pair=posting
+    char(*copy)[MAX_WORD_LEN];  //one document's words, for sorting
+    long total=0;
+    long postings=0;
+    long terms=0;
+    long run=0; //how many times the current term repeats
+    long longest=0; //longest run so far
+    long longest_at=0;  //where that run ends in the list
+    long i;
+    int d,w;
+
+    for (d=0;d<doc_count;d++){
+        total+=collection[d].word_count;
+    }
+    if (total==0){
+        fprintf(out,"No terms to index.\n");
+        return;
+    }
+    list=malloc((size_t)total*sizeof*list);
+    copy=malloc((size_t)MAX_WORDS*sizeof*copy);
+    if (list==NULL || copy==NULL){
+        fprintf(out,"Error: Out of memory for index statistics.\n");
+        free(list);
+        free(copy);
+        return;
+    }
+
+    //each document's UNIQUE terms go into one big list
+    for (d=0;d<doc_count;d++){
+        int n=collection[d].word_count;
+        if(n==0){
+            continue;
+        }
+        memcpy(copy,collection[d].words,(size_t)n*sizeof*copy);
+        qsort(copy,(size_t)n,sizeof*copy,compareWords);
+        for (w=0;w<n;w++){
+            if(w==0 || strcmp(copy[w],copy[w-1])!=0){   //skip repeats in this doc
+                strcpy(list[postings],copy[w]);
+                postings++;
+            }
+        }
+    }
+    //sort the big list, then count terms and the longest run
+    qsort(list,(size_t)postings,sizeof*list,compareWords);
+    for(i=0;i<postings;i++){
+        if (i==0||strcmp(list[i],list[i-1])!=0){
+            terms++;        //a new term starts
+            run=1;
+        } else{
+            run++;      //same term, another document
+        }
+        if (run>longest){
+            longest=run;
+            longest_at=i;
+        }
+    }
+    fprintf(out,"\n=======================Index Statistics========================\n");
+    fprintf(out,"%-26s %ld\n","Indexed terms:",terms);
+    fprintf(out,"%-26s %ld\n","Postings (term-doc pairs):",postings);
+    fprintf(out,"%-26s %.2f\n","Avg postings per term:",(double)postings/terms);
+    fprintf(out,"%-26s '%s' (in %ld of %d documents)","Longest posting list:",list[longest_at],longest,doc_count);
+    fprintf(out,"\n===============================================================\n");
+
+    free(list);
+    free(copy);
 }
