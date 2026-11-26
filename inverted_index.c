@@ -139,7 +139,7 @@ void index_init(InvertedIndex *index)
     (*index).total_postings = 0;
     (*index).total_terms = 0;
     (*index).doc_unique_terms = NULL;
-    (*index).num_docs = 0;
+    (*index).memory_bytes = 0;
     (*index).num_docs = 0;
     (*index).built = 0;
     (*index).build_time = 0.0;
@@ -201,12 +201,11 @@ int index_build(InvertedIndex *index, Document collection[], int doc_count)
     for (i = 0; i < doc_count; i++)
     {
         Document *doc = &collection[i];
-
+        normalizeDocument(doc);
         for (j = 0; j < (*doc).word_count; j++)
         {
             int result = index_add_term(index, (*doc).words[j], (*doc).doc_id);
             if (result < 0)
-
             {
                 printf("Error: Out of memory while building the index.\n");
                 index_free(index);
@@ -285,12 +284,12 @@ void index_print_term(const IndexNode *node, int max_postings)
     const Posting *current;
     int shown = 0;
 
-    printf("%s(doc_freq=%d, total_freq=%ld):)", (*node).term, (*node).doc_freq, (*node).total_freq);
+    printf("%s(doc_freq=%d, total_freq=%ld):", (*node).term, (*node).doc_freq, (*node).total_freq);
     for (current = (*node).head; current != NULL; current = (*current).next)
     {
         if (max_postings > 0 && shown == max_postings)
         {
-            printf("-> ... (%d more)", (*node).doc_freq - shown);
+            printf(" -> ... (%d more)", (*node).doc_freq - shown);
             break;
         }
         if (shown == 0)
@@ -299,7 +298,7 @@ void index_print_term(const IndexNode *node, int max_postings)
         }
         else
         {
-            printf("-> [doc %d : %d]", (*current).doc_id, (*current).term_freq);
+            printf(" -> [doc %d : %d]", (*current).doc_id, (*current).term_freq);
         }
         shown++;
     }
