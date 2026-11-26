@@ -10,7 +10,7 @@ int main(void)
     int n, i;
 
     load_stopwords("stopwords.txt");
-    n = loadDirectory("docs", collection, MAX_DOCS);
+    n = loadDirectory("test_docs", collection, MAX_DOCS);
 
     index_init(&index);
     if (!index_build(&index, collection, n))
