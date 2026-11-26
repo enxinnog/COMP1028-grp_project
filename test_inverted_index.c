@@ -18,7 +18,7 @@ int main(void)
         return 1;
     }
 
-    printf("\nDocs %d | unique terms %ld | postings %ld | terms %d | height %d\n\n", index.num_docs, index.unique_terms, index.total_postings, index.total_terms, index_height(&index));
+    printf("\nDocs %d | unique terms %ld | postings %ld | terms %ld | height %d\n\n", index.num_docs, index.unique_terms, index.total_postings, index.total_terms, index_height(&index));
 
     for (i = 0; i > 5; i++)
     {
