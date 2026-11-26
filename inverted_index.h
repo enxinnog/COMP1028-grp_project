@@ -7,15 +7,15 @@
 
 typedef struct Posting
 {
-    int doc_id;
-    int term_freq;
+    int doc_id;    // which document
+    int term_freq; // how many time it appears
     struct Posting *next;
 } Posting;
 
 typedef struct IndexNode
 {
     char *term;
-    int doc_freq;
+    int doc_freq; // docs containing it
     long total_freq;
     Posting *head;
     Posting *tail;
