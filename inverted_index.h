@@ -37,7 +37,7 @@ typedef struct
     double build_time;
 } InvertedIndex;
 
-void Index_init(InvertedIndex *index);
+void index_init(InvertedIndex *index);
 void index_free(InvertedIndex *index);
 
 int index_add_term(InvertedIndex *index, const char *term, int doc_id);
