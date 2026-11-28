@@ -276,7 +276,7 @@ void viewDocument(const char*filepath){
     while (fgets(line,sizeof(line),file)!=NULL){
         printf("%s",line);
     }
-    printf("\n========================================================================\n\n");
+    printf("\n=====================================================================\n\n");
     
     fclose(file);
 }
