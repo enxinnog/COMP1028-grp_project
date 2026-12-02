@@ -50,7 +50,7 @@ int index_doc_unique_terms(const InvertedIndex *index, int doc_id);
 int index_height(const InvertedIndex *index);
 
 void index_traverse_inorder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
-void index_traverse_preoder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
+void index_traverse_preorder(const InvertedIndex *index, void (*visit)(const IndexNode *, void *), void *context);
 void index_print_term(const IndexNode *node, int max_postings);
 
 #endif

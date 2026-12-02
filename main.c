@@ -1,0 +1,250 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "file_reader.h"
+#include "tokenizer.h"
+#include "report.h"
+#include "search.h"
+#include "sort_util.h"
+#include "index_file.h" 
+
+#define DEFAULT_DOCS_DIR "test_docs"
+#define DEFAULT_TOP_K 10
+
+typedef struct {
+    Document collection[MAX_DOCS];
+    int doc_count;
+    int top_k;
+    char docs_dir[256];
+} App;
+
+static void trim_newline(char *s)
+{
+    size_t len;
+
+    if (s == NULL) {
+        return;
+    }
+    len = strlen(s);
+    while (len > 0 && (s[len - 1] == '\n' || s[len - 1] == '\r')) {
+        s[--len] = '\0';
+    }
+}
+
+static void flush_rest_of_line(void)
+{
+    int ch;
+
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+    }
+}
+
+static int read_line(const char *prompt, char *buf, size_t size)
+{
+    if (prompt != NULL) {
+        printf("%s", prompt);
+    }
+    if (buf == NULL || size == 0) {
+        return 0;
+    }
+    if (fgets(buf, (int)size, stdin) == NULL) {
+        return 0;
+    }
+    if (strchr(buf, '\n') == NULL) {
+        flush_rest_of_line();
+    }
+    trim_newline(buf);
+    return 1;
+}
+
+static int read_int_in_range(const char *prompt, int min_val, int max_val, int *out)
+{
+    char line[128];
+    char *endptr;
+    long val;
+
+    if (!read_line(prompt, line, sizeof(line))) {
+        return 0;
+    }
+    if (line[0] == '\0') {
+        printf("Input cannot be empty.\n");
+        return 1;
+    }
+    val = strtol(line, &endptr, 10);
+    while (*endptr == ' ' || *endptr == '\t') {
+        endptr++;
+    }
+    if (*endptr != '\0') {
+        printf("Invalid number: \"%s\"\n", line);
+        return 1;
+    }
+    if (val < min_val || val > max_val) {
+        printf("Please enter a value between %d and %d.\n", min_val, max_val);
+        return 1;
+    }
+    *out = (int)val;
+    return 2;
+}
+
+static void app_init(App *app, const char *initial_dir)
+{
+    memset(app, 0, sizeof(*app));
+    app->top_k = DEFAULT_TOP_K;
+    snprintf(app->docs_dir, sizeof(app->docs_dir), "%s",
+             (initial_dir != NULL && initial_dir[0] != '\0') ? initial_dir : DEFAULT_DOCS_DIR);
+}
+
+static void app_clear_collection(App *app)
+{
+    if (app->doc_count > 0) {
+        freeDocuments(app->collection, app->doc_count);
+        app->doc_count = 0;
+    }
+}
+
+static void app_load_collection(App *app, const char *folder)
+{
+    app_clear_collection(app);
+    snprintf(app->docs_dir, sizeof(app->docs_dir), "%s", folder);
+    app->doc_count = loadDirectory(app->docs_dir, app->collection, MAX_DOCS);
+    if (app->doc_count <= 0) {
+        printf("No documents loaded from \"%s\".\n", app->docs_dir);
+        app->doc_count = 0;
+    } else {
+        printf("Loaded %d document(s) from \"%s\".\n", app->doc_count, app->docs_dir);
+    }
+}
+
+static void handle_search(const App *app)
+{
+    char query_buf[MAX_QUERY_LEN];
+    Query q;
+    SearchResults res;
+
+    if (app->doc_count <= 0) {
+        printf("No documents loaded. Load a collection first (Option 1).\n");
+        return;
+    }
+    if (!read_line("Enter search query: ", query_buf, sizeof(query_buf))) {
+        return;
+    }
+
+    search_results_init(&res);
+    query_parse(query_buf, &q);
+
+    if (q.term_count == 0) {
+        printf("Query produced no searchable terms");
+        if (q.stopwords_removed > 0) {
+            printf(" (all terms were stopwords)");
+        }
+        printf(".\n");
+        search_results_free(&res);
+        return;
+    }
+
+    if (!search_documents(app->collection, app->doc_count, &q, &res)) {
+        printf("Search failed due to memory allocation error.\n");
+        search_results_free(&res);
+        return;
+    }
+
+    search_print(stdout, &res, app->collection, app->doc_count, app->top_k);
+    search_results_free(&res);
+}
+
+static void handle_view_document(const App *app)
+{
+    int doc_id = 0;
+    int status;
+    Document *doc;
+
+    if (app->doc_count <= 0) {
+        printf("No documents loaded. Load a collection first (Option 1).\n");
+        return;
+    }
+
+    status = read_int_in_range("Enter document ID to view: ", 1, app->doc_count, &doc_id);
+    if (status != 2) {
+        return;
+    }
+
+    doc = findDocumentById((Document *)app->collection, app->doc_count, doc_id);
+    if (doc == NULL) {
+        printf("Document ID %d not found.\n", doc_id);
+        return;
+    }
+
+    printf("\n--- Viewing Doc ID %d: %s ---\n", doc->doc_id, doc->filename);
+    viewDocument(doc->filepath);
+    printf("--- End of Document ---\n");
+}
+
+static void print_menu(const App *app)
+{
+    printf("\n=== Document Search Menu ===\n");
+    printf("Loaded docs: %d | Top-K: %d | Source: %s\n",
+           app->doc_count, app->top_k, app->docs_dir);
+    printf("1. Load document folder\n");
+    printf("2. Search documents\n");
+    printf("3. Collection statistics\n");
+    printf("4. View document by ID\n");
+    printf("5. Set Top-K results\n");
+    printf("0. Exit\n");
+}
+
+int main(int argc, char *argv[])
+{
+    App app;
+    const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
+
+    app_init(&app, start_dir);
+    app_load_collection(&app, app.docs_dir);
+
+    for (;;) {
+        int choice = -1;
+        int status;
+
+        print_menu(&app);
+        status = read_int_in_range("Choose an option: ", 0, 5, &choice);
+        if (status == 0) {
+            printf("\nInput stream ended. Exiting cleanly.\n");
+            break;
+        }
+        if (status == 1) {
+            continue;
+        }
+
+        if (choice == 0) {
+            break;
+        } else if (choice == 1) {
+            char folder_buf[256];
+            if (!read_line("Enter folder path: ", folder_buf, sizeof(folder_buf))) {
+                break;
+            }
+            if (folder_buf[0] == '\0') {
+                printf("Folder path cannot be empty.\n");
+            } else {
+                app_load_collection(&app, folder_buf);
+            }
+        } else if (choice == 2) {
+            handle_search(&app);
+        } else if (choice == 3) {
+            printCollectionStats(app.collection, app.doc_count);
+        } else if (choice == 4) {
+            handle_view_document(&app);
+        } else if (choice == 5) {
+            int new_k = app.top_k;
+            int k_status = read_int_in_range("Enter Top-K (1-100): ", 1, 100, &new_k);
+            if (k_status == 0) {
+                break;
+            }
+            if (k_status == 2) {
+                app.top_k = new_k;
+                printf("Top-K updated to %d.\n", app.top_k);
+            }
+        }
+    }
+
+    app_clear_collection(&app);
+    return 0;
+}
