@@ -8,7 +8,7 @@ static int compare_results(const void *a, const void *b)
     const SearchResult *y = (const SearchResult *)b;
     if ((*x).score != (*y).score)
     {
-        return (*y).score = (*x).score;
+        return (*y).score - (*x).score;
     }
     return (*x).doc_id - (*y).doc_id;
 }
@@ -42,7 +42,7 @@ int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int ter
             score[(*current).doc_id] += (*current).term_freq;
         }
     }
-    for (id = 1l id <= num_docs; id++)
+    for (id = 1; id <= num_docs; id++)
     {
         if (score[id] > 0)
         {
