@@ -63,7 +63,7 @@ int countUniqueTerms(const Document*doc){
     int unique;
     int i;
 
-    if (doc->words==NULL || doc->word_count==0){
+    if (doc->word_count==0){
         return 0;
     }
 
@@ -132,7 +132,6 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
 
     //how many words in total? (to know how much memory we need)
     for(d=0;d<doc_count;d++){
-        if(collection[d].words==NULL) continue;
         total+=collection[d].word_count;
     }
     if (total==0){
@@ -145,7 +144,6 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
         return -1;
     }
     for (d=0;d<doc_count;d++){
-        if(collection[d].words==NULL) continue;
         memcpy(all[pos],collection[d].words,(size_t)collection[d].word_count*sizeof*all);
         pos+=collection[d].word_count;
     }
@@ -223,7 +221,6 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     int d,w;
 
     for (d=0;d<doc_count;d++){
-        if(collection[d].words==NULL)continue;
         total+=collection[d].word_count;
     }
     if (total==0){
@@ -242,7 +239,7 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     //each document's UNIQUE terms go into one big list
     for (d=0;d<doc_count;d++){
         int n=collection[d].word_count;
-        if(n==0 || collection[d].words==NULL){
+        if(n==0){
             continue;
         }
         memcpy(copy,collection[d].words,(size_t)n*sizeof*copy);
