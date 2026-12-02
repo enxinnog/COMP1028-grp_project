@@ -110,8 +110,10 @@ static void app_load_collection(App *app, const char *folder)
     if (app->doc_count <= 0) {
         printf("No documents loaded from \"%s\".\n", app->docs_dir);
         app->doc_count = 0;
-    } else {
-        printf("Loaded %d document(s) from \"%s\".\n", app->doc_count, app->docs_dir);
+        return;
+    } 
+    for (int i=0;i<app->doc_count;i++){
+        normalizeDocument(&app->collection[i]);
     }
 }
 
@@ -197,8 +199,9 @@ int main(int argc, char *argv[])
     App app;
     const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
 
+    load_stopwords("stopwords.txt");
     app_init(&app, start_dir);
-    app_load_collection(&app, app.docs_dir);
+    app_load_collection(&app, start_dir);
 
     for (;;) {
         int choice = -1;
