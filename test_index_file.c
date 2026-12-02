@@ -11,8 +11,9 @@ static void dump_term(const IndexNode *node, void *context)
     const Posting *p;
     fprintf(out, "%s %d %ld:", (*node).term, (*node).doc_freq, (*node).total_freq);
     for (p = (*node).head; p != NULL; p = (*p).next)
-        ;
-    fprintf(out, " %d:%d", (*p).doc_id, (*p).term_freq);
+    {
+        fprintf(out, " %d:%d", (*p).doc_id, (*p).term_freq);
+    }
     fprintf(out, "\n");
 }
 int main(void)
