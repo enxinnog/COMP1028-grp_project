@@ -1,4 +1,3 @@
-
 #include <stdlib.h>
 #include <string.h>
 #include "sort_util.h"
@@ -14,7 +13,6 @@ static void merge_sort_rec(char *a, char *tmp, size_t lo, size_t hi,
     mid = lo + (hi - lo) / 2;
     merge_sort_rec(a, tmp, lo, mid, sz, cmp);
     merge_sort_rec(a, tmp, mid, hi, sz, cmp);
-
 
     i = lo;
     j = mid;
@@ -46,6 +44,9 @@ int merge_sort(void *base, size_t count, size_t elem_size,
 
     if (count < 2) {
         return 1;
+    }
+    if (base == NULL || cmp == NULL || elem_size == 0) {
+        return 0;
     }
     tmp = (char *)malloc(count * elem_size);
     if (tmp == NULL) {
