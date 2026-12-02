@@ -57,8 +57,7 @@ static int compare_results(const void *a, const void *b)
 
 void search_rank(SearchResults *res)
 {
-    merge_sort(res->results, (size_t)res->count, sizeof(SearchResult),
-               compare_results);
+    merge_sort(res->results, (size_t)res->count, sizeof(SearchResult), compare_results);
 }
 
 void search_results_init(SearchResults *res)
@@ -74,9 +73,7 @@ void search_results_free(SearchResults *res)
 }
 
 
-static int collect_results(SearchResults *out, int num_docs,
-                           const long *score, const int *matched,
-                           const unsigned long *mask)
+static int collect_results(SearchResults *out, int num_docs, const long *score, const int *matched, const unsigned long *mask)
 {
     int id, n = 0;
 
@@ -109,8 +106,7 @@ static int collect_results(SearchResults *out, int num_docs,
     return 1;
 }
 
-static int alloc_accumulators(int num_docs, long **score, int **matched,
-                              unsigned long **mask)
+static int alloc_accumulators(int num_docs, long **score, int **matched, unsigned long **mask)
 {
     *score   = (long *)calloc((size_t)num_docs + 1, sizeof(long));
     *matched = (int *)calloc((size_t)num_docs + 1, sizeof(int));
@@ -127,8 +123,7 @@ static int alloc_accumulators(int num_docs, long **score, int **matched,
 
 
 
-int search_index(const InvertedIndex *idx, const Collection *col,
-                 const Query *q, SearchResults *out)
+int search_index(const InvertedIndex *idx, const Collection *col, const Query *q, SearchResults *out)
 {
     clock_t start = clock();
     long *score;
@@ -218,8 +213,7 @@ int search_linear(Collection *col, const Tokenizer *tk,
 
 
 
-void search_print(FILE *out, const SearchResults *res,
-                  const Collection *col, const InvertedIndex *idx, int top_k)
+void search_print(FILE *out, const SearchResults *res, const Collection *col, const InvertedIndex *idx, int top_k)
 {
     const Query *q = &res->query;
     int i, t, shown;
