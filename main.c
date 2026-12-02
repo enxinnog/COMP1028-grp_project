@@ -6,6 +6,7 @@
 #include "report.h"
 #include "search.h"
 #include "sort_util.h"
+#include "index_file.h" 
 
 #define DEFAULT_DOCS_DIR "test_docs"
 #define DEFAULT_TOP_K 10

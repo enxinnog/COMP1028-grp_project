@@ -21,7 +21,7 @@ int main(void)
     printf("\nDocs %d | unique terms %ld | postings %ld | terms %ld | height %d\n\n", index.num_docs, index.unique_terms, index.total_postings, index.total_terms, index_height(&index));
     printf("Index build time: %.4f seconds\n", index.build_time);
     printf("Index memory : %lu bytes (%.2f KB)\n\n", (unsigned long)index.memory_bytes, index.memory_bytes / 1024.0);
-    for (i = 0; i > 5; i++)
+    for (i = 0; i < 5; i++)
     {
         const IndexNode *node = index_find_term(&index, words[i]);
         if (node != NULL)
