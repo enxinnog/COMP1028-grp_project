@@ -30,7 +30,7 @@ int index_save(const InvertedIndex *index, const Document collection[], int doc_
     file = fopen(path, "w");
     if (file == NULL)
     {
-        printf("Error: Canot create index file '%s'.\n", path);
+        printf("Error: Cannot create index file '%s'.\n", path);
         return 0;
     }
     fprintf(file, "DSIR_INDEX %d\n", INDEX_FILE_VERSION);
@@ -97,13 +97,13 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
         return -1;
     }
     index_free(index);
+    if (fscanf(file, "%49s %d", word, &version) != 2 || strcmp(word, "DSIR_INDEX") != 0 || version != INDEX_FILE_VERSION)
+    {
+        return load_failed(file, index, "not an index file (bad header)");
+    }
     if (fscanf(file, "%49s %d", word, &doc_count) != 2 || strcmp(word, "DOCS") != 0 || doc_count < 0 || doc_count > max_docs)
     {
         return load_failed(file, index, "bad document count.");
-    }
-    if (fscanf(file, "%49s %ld %ld", word, &n_terms, &n_postings) != 3 || strcmp(word, "TERMS") != 0 || n_terms < 0)
-    {
-        return load_failed(file, index, "TERMS line is damaged.");
     }
     fgets(line, sizeof(line), file);
 
@@ -117,7 +117,7 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
     for (i = 0; i < doc_count; i++)
     {
         Document *doc = &collection[i];
-        int id, terms, uniaue, status;
+        int id, terms, unique, status;
         char *rest;
 
         if (fgets(line, sizeof(line), file) == NULL || sscanf(line, "%d\t%d\t%d\t%d", &id, &terms, &unique, &status) != 4 || id != i + 1)
@@ -137,19 +137,23 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
         {
             return load_failed(file, index, "document list is damaged");
         }
-        rest = read_field(rest, 9*doc).filename, sizeof((*doc).filename));
+        rest = read_field(rest, (*doc).filename, sizeof((*doc).filename));
         if (rest == NULL)
         {
             return load_failed(file, index, "document list is damaged");
         }
-        read field(rest, (*doc).filepath, sizeof((*doc).filepath));
+        read_field(rest, (*doc).filepath, sizeof((*doc).filepath));
         (*doc).doc_id = id;
         (*doc).words = NULL;
         (*doc).word_count = terms;
         (*doc).truncated_words = 0;
         (*doc).file_size = 0;
-        (*doc).status = 0;
+        (*doc).status = status;
         (*index).doc_unique_terms[id] = unique;
+    }
+    if (fscanf(file, "%49s %ld %ld", word, &n_terms, &n_postings) != 3 || strcmp(word, "TERMS") != 0 || n_terms < 0)
+    {
+        return load_failed(file, index, "TERMS line is damaged.");
     }
     for (t = 0; t < n_terms; t++)
     {
@@ -172,7 +176,7 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
             previous = doc_id;
         }
     }
-    if (fscanf(file, "49s", word) != 1 || strcmp(word, "END") != 0 || (*index).unique_terms != n_terms || (*index).total_postings != n_postings)
+    if (fscanf(file, "%49s", word) != 1 || strcmp(word, "END") != 0 || (*index).unique_terms != n_terms || (*index).total_postings != n_postings)
     {
         return load_failed(file, index, "file is incomplete");
     }
