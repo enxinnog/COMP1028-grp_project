@@ -1,276 +1,280 @@
-
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "search.h"
 #include "sort_util.h"
 
-
-int query_parse(const char *text, const Tokenizer *tk, Query *q)
+static int find_query_term_index(const Query *q, const char *term)
 {
-    const char *cursor = text;
-    char term[MAX_TERM_LEN];
     int i;
 
-    memset(q, 0, sizeof *q);
-    strncpy(q->text, text, sizeof q->text - 1);
-    q->text[sizeof q->text - 1] = '\0';
-
-    while (tokenizer_next_term(tk, &cursor, term, sizeof term,
-                               &q->stopwords_removed) > 0) {
-        int duplicate = 0;
-        for (i = 0; i < q->term_count; i++) {    
-            if (strcmp(q->terms[i], term) == 0) {
-                duplicate = 1;
-                break;
-            }
+    for (i = 0; i < q->term_count; i++) {
+        if (strcmp(q->terms[i], term) == 0) {
+            return i;
         }
-        if (duplicate) {
-            q->duplicates_removed++;
-            continue;
-        }
-        if (q->term_count == MAX_QUERY_TERMS) {
-            q->truncated = 1;                   
-            break;
-        }
-        strcpy(q->terms[q->term_count], term);
-        q->term_count++;
     }
-    return q->term_count;
+    return -1;
 }
-
 
 static int compare_results(const void *a, const void *b)
 {
-    const SearchResult *x = (const SearchResult *)a;
-    const SearchResult *y = (const SearchResult *)b;
+    const SearchResult *ra = (const SearchResult *)a;
+    const SearchResult *rb = (const SearchResult *)b;
 
-    if (x->score != y->score) {                   
-        return (x->score > y->score) ? -1 : 1;
+    if (ra->score != rb->score) {
+        return (ra->score > rb->score) ? -1 : 1;
     }
-    if (x->matched_count != y->matched_count) {   
-        return (x->matched_count > y->matched_count) ? -1 : 1;
+    if (ra->matched_count != rb->matched_count) {
+        return (ra->matched_count > rb->matched_count) ? -1 : 1;
     }
-    return (x->doc_id < y->doc_id) ? -1 : (x->doc_id > y->doc_id); 
+    if (ra->doc_id != rb->doc_id) {
+        return (ra->doc_id < rb->doc_id) ? -1 : 1;
+    }
+    return 0;
 }
 
-void search_rank(SearchResults *res)
+static unsigned long term_bit_mask(int term_idx)
 {
-    merge_sort(res->results, (size_t)res->count, sizeof(SearchResult), compare_results);
+    if (term_idx < 0 || (size_t)term_idx >= sizeof(unsigned long) * 8) {
+        return 0UL;
+    }
+    return 1UL << term_idx;
+}
+
+static int count_set_bits(unsigned long mask)
+{
+    int count = 0;
+
+    while (mask != 0UL) {
+        count += (int)(mask & 1UL);
+        mask >>= 1;
+    }
+    return count;
+}
+
+static void reset_results_payload(SearchResults *res)
+{
+    free(res->results);
+    res->results = NULL;
+    res->count = 0;
+    res->seconds = 0.0;
+    res->valid = 0;
 }
 
 void search_results_init(SearchResults *res)
 {
-    memset(res, 0, sizeof *res);
+    if (res == NULL) {
+        return;
+    }
+    memset(&res->query, 0, sizeof(res->query));
     res->results = NULL;
+    res->count = 0;
+    res->seconds = 0.0;
+    res->valid = 0;
 }
 
 void search_results_free(SearchResults *res)
 {
-    free(res->results);
-    search_results_init(res);
+    if (res == NULL) {
+        return;
+    }
+    reset_results_payload(res);
 }
 
-
-static int collect_results(SearchResults *out, int num_docs, const long *score, const int *matched, const unsigned long *mask)
+int query_parse(const char *text, Query *q)
 {
-    int id, n = 0;
+    char raw_tokens[MAX_QUERY_TOKENS][MAX_WORD_LEN];
+    int raw_count;
+    int i;
 
-    for (id = 1; id <= num_docs; id++) {     
-        if (score[id] > 0) {
-            n++;
+    if (q == NULL) {
+        return 0;
+    }
+    memset(q, 0, sizeof(*q));
+
+    if (text != NULL) {
+        snprintf(q->text, sizeof(q->text), "%s", text);
+    }
+    if (text == NULL) {
+        return 0;
+    }
+
+    raw_count = tokenize(q->text, raw_tokens, MAX_QUERY_TOKENS);
+    for (i = 0; i < raw_count; i++) {
+        if (is_stopword(raw_tokens[i])) {
+            q->stopwords_removed++;
+            continue;
+        }
+        if (find_query_term_index(q, raw_tokens[i]) >= 0) {
+            q->duplicates_removed++;
+            continue;
+        }
+        if (q->term_count >= MAX_QUERY_TERMS) {
+            q->truncated = 1;
+            continue;
+        }
+        snprintf(q->terms[q->term_count], sizeof(q->terms[q->term_count]),
+                 "%s", raw_tokens[i]);
+        q->term_count++;
+    }
+
+    return q->term_count;
+}
+
+void search_rank(SearchResults *res)
+{
+    if (res == NULL || res->results == NULL || res->count < 2) {
+        return;
+    }
+    (void)merge_sort(res->results, (size_t)res->count,
+                     sizeof(SearchResult), compare_results);
+}
+
+static int build_matched_results(const long *scores,
+                                 const unsigned long *masks,
+                                 const Document collection[],
+                                 int doc_count,
+                                 SearchResults *out)
+{
+    int i;
+    int match_count = 0;
+    SearchResult *list = NULL;
+
+    for (i = 0; i < doc_count; i++) {
+        if (scores[i] > 0) {
+            match_count++;
         }
     }
-    out->count = n;
-    out->results = NULL;
-    if (n > 0) {
-        out->results = (SearchResult *)malloc((size_t)n * sizeof(SearchResult));
-        if (out->results == NULL) {
-            out->count = 0;
+
+    if (match_count > 0) {
+        list = (SearchResult *)malloc((size_t)match_count * sizeof(SearchResult));
+        if (list == NULL) {
             return 0;
         }
-        n = 0;
-        for (id = 1; id <= num_docs; id++) {
-            if (score[id] > 0) {
-                out->results[n].doc_id = id;
-                out->results[n].score = score[id];
-                out->results[n].matched_count = matched[id];
-                out->results[n].matched_mask = mask[id];
-                n++;
+        match_count = 0;
+        for (i = 0; i < doc_count; i++) {
+            if (scores[i] > 0) {
+                list[match_count].doc_id = collection[i].doc_id;
+                list[match_count].score = scores[i];
+                list[match_count].matched_mask = masks[i];
+                list[match_count].matched_count = count_set_bits(masks[i]);
+                match_count++;
             }
         }
-        search_rank(out);
     }
+
+    free(out->results);
+    out->results = list;
+    out->count = match_count;
     out->valid = 1;
+    search_rank(out);
     return 1;
 }
 
-static int alloc_accumulators(int num_docs, long **score, int **matched, unsigned long **mask)
+int search_documents(const Document collection[], int doc_count,
+                     const Query *q, SearchResults *out)
 {
-    *score   = (long *)calloc((size_t)num_docs + 1, sizeof(long));
-    *matched = (int *)calloc((size_t)num_docs + 1, sizeof(int));
-    *mask    = (unsigned long *)calloc((size_t)num_docs + 1,
-                                       sizeof(unsigned long));
-    if (*score == NULL || *matched == NULL || *mask == NULL) {
-        free(*score);
-        free(*matched);
-        free(*mask);
+    clock_t start_time;
+    long *scores = NULL;
+    unsigned long *masks = NULL;
+    int d;
+    int w;
+
+    if (collection == NULL || q == NULL || out == NULL) {
         return 0;
     }
+
+    start_time = clock();
+    out->query = *q;
+
+    if (doc_count <= 0 || q->term_count <= 0) {
+        reset_results_payload(out);
+        out->valid = 1;
+        out->seconds = (double)(clock() - start_time) / CLOCKS_PER_SEC;
+        return 1;
+    }
+
+    scores = (long *)calloc((size_t)doc_count, sizeof(long));
+    masks = (unsigned long *)calloc((size_t)doc_count, sizeof(unsigned long));
+    if (scores == NULL || masks == NULL) {
+        free(scores);
+        free(masks);
+        return 0;
+    }
+
+    for (d = 0; d < doc_count; d++) {
+        int limit = collection[d].word_count;
+        if (limit > MAX_WORDS) {
+            limit = MAX_WORDS;
+        }
+        if (collection[d].words == NULL) {
+            continue;
+        }
+        for (w = 0; w < limit; w++) {
+            int term_idx = find_query_term_index(q, collection[d].words[w]);
+            if (term_idx >= 0) {
+                scores[d] += 1L;
+                masks[d] |= term_bit_mask(term_idx);
+            }
+        }
+    }
+
+    if (!build_matched_results(scores, masks, collection, doc_count, out)) {
+        free(scores);
+        free(masks);
+        return 0;
+    }
+
+    out->seconds = (double)(clock() - start_time) / CLOCKS_PER_SEC;
+    free(scores);
+    free(masks);
     return 1;
 }
 
-
-
-int search_index(const InvertedIndex *idx, const Collection *col, const Query *q, SearchResults *out)
+void search_print(FILE *out, const SearchResults *res,
+                  const Document collection[], int doc_count, int top_k)
 {
-    clock_t start = clock();
-    long *score;
-    int *matched;
-    unsigned long *mask;
-    int i, ok;
-    int num_docs = col->count;
+    int limit;
+    int i;
 
-    search_results_init(out);
-    out->query = *q;
-    if (!alloc_accumulators(num_docs, &score, &matched, &mask)) {
-        return 0;
-    }
-
-    for (i = 0; i < q->term_count; i++) {
-        const TermNode *node = index_lookup(idx, q->terms[i]);  
-        const Posting *p;
-        if (node == NULL) {
-            continue;
-        }
-        for (p = node->head; p != NULL; p = p->next) {
-            if (p->doc_id < 1 || p->doc_id > num_docs) {
-                continue;
-            }
-            score[p->doc_id] += p->freq;
-            if ((mask[p->doc_id] & (1UL << i)) == 0) {
-                mask[p->doc_id] |= (1UL << i);
-                matched[p->doc_id]++;
-            }
-        }
-    }
-
-    ok = collect_results(out, num_docs, score, matched, mask);
-    free(score);
-    free(matched);
-    free(mask);
-    out->seconds = (double)(clock() - start) / CLOCKS_PER_SEC;
-    return ok;
-}
-
-
-
-int search_linear(Collection *col, const Tokenizer *tk,
-                  const Query *q, SearchResults *out)
-{
-    clock_t start = clock();
-    long *score;
-    int *matched;
-    unsigned long *mask;
-    char term[MAX_TERM_LEN];
-    int d, i, ok;
-
-    search_results_init(out);
-    out->query = *q;
-    if (!alloc_accumulators(col->count, &score, &matched, &mask)) {
-        return 0;
-    }
-
-    for (d = 0; d < col->count; d++) {
-        Document *doc = &col->docs[d];
-        const char *cursor = document_get_text(doc);
-        if (cursor == NULL) {
-            continue;
-        }
-        
-        while (tokenizer_next_term(tk, &cursor, term, sizeof term, NULL) > 0) {
-            for (i = 0; i < q->term_count; i++) {
-                if (strcmp(term, q->terms[i]) == 0) {
-                    score[doc->id]++;
-                    if ((mask[doc->id] & (1UL << i)) == 0) {
-                        mask[doc->id] |= (1UL << i);
-                        matched[doc->id]++;
-                    }
-                    break;
-                }
-            }
-        }
-    }
-
-    ok = collect_results(out, col->count, score, matched, mask);
-    free(score);
-    free(matched);
-    free(mask);
-    out->seconds = (double)(clock() - start) / CLOCKS_PER_SEC;
-    return ok;
-}
-
-
-
-void search_print(FILE *out, const SearchResults *res, const Collection *col, const InvertedIndex *idx, int top_k)
-{
-    const Query *q = &res->query;
-    int i, t, shown;
-
-    fprintf(out, "Query            : %s\n", q->text);
-    fprintf(out, "Normalised terms : ");
-    for (i = 0; i < q->term_count; i++) {
-        const TermNode *node = (idx != NULL) ? index_lookup(idx, q->terms[i])
-                                             : NULL;
-        fprintf(out, "%s%s (in %d docs)", i == 0 ? "" : ", ", q->terms[i],
-                node != NULL ? node->doc_freq : 0);
-    }
-    fprintf(out, "\n");
-    if (q->stopwords_removed > 0 || q->duplicates_removed > 0 || q->truncated) {
-        fprintf(out, "Notes            : %ld stopword(s) ignored, "
-                     "%d duplicate term(s) ignored%s\n",
-                q->stopwords_removed, q->duplicates_removed,
-                q->truncated ? ", query truncated to 32 terms" : "");
-    }
-    fprintf(out, "Matching docs    : %d   (search time %.6f s)\n",
-            res->count, res->seconds);
-
-    if (res->count == 0) {
-        fprintf(out, "\n  No documents match this query.\n");
+    if (out == NULL || res == NULL) {
         return;
     }
 
-    shown = (res->count < top_k) ? res->count : top_k;
-    fprintf(out, "\nTop %d result(s):\n", shown);
-    fprintf(out, "%-5s %-7s %-24s %8s  %s\n",
-            "Rank", "Doc ID", "File", "Score", "Matched terms (frequency)");
-    for (i = 0; i < 80; i++) {
-        fputc('-', out);
+    fprintf(out, "\nQuery: \"%s\"\n", res->query.text);
+    fprintf(out, "Parsed terms (%d): ", res->query.term_count);
+    if (res->query.term_count == 0) {
+        fprintf(out, "(none)");
+    } else {
+        for (i = 0; i < res->query.term_count; i++) {
+            fprintf(out, "%s%s", (i == 0) ? "" : ", ", res->query.terms[i]);
+        }
     }
-    fputc('\n', out);
+    fprintf(out, " | duplicates removed: %d | stopwords removed: %ld\n",
+            res->query.duplicates_removed, res->query.stopwords_removed);
 
-    for (i = 0; i < shown; i++) {
+    if (!res->valid || res->count <= 0) {
+        fprintf(out, "No matching documents found.\n");
+        return;
+    }
+
+    limit = (top_k > 0 && top_k < res->count) ? top_k : res->count;
+    fprintf(out, "Matches: %d (showing top %d, %.6f s)\n",
+            res->count, limit, res->seconds);
+    fprintf(out, "%-6s %-8s %-8s %-8s %-25s\n",
+            "Rank", "DocID", "Score", "Matched", "File name");
+    fprintf(out, "---------------------------------------------------------------\n");
+
+    for (i = 0; i < limit; i++) {
         const SearchResult *r = &res->results[i];
-        const Document *d = collection_get(col, r->doc_id);
-        int first = 1;
+        const char *name = "(unknown)";
+        const Document *doc = findDocumentById((Document *)collection,
+                                               doc_count, r->doc_id);
 
-        fprintf(out, "%-5d %-7d %-24.24s %8ld  ", i + 1, r->doc_id,
-                d != NULL ? d->name : "?", r->score);
-        for (t = 0; t < q->term_count; t++) {
-            if (r->matched_mask & (1UL << t)) {
-                const TermNode *node = (idx != NULL)
-                                       ? index_lookup(idx, q->terms[t]) : NULL;
-                fprintf(out, "%s%s", first ? "" : ", ", q->terms[t]);
-                if (node != NULL) {
-                    fprintf(out, "(%d)", index_term_freq(node, r->doc_id));
-                }
-                first = 0;
-            }
+        if (doc != NULL) {
+            name = doc->filename;
         }
-        fprintf(out, "\n");
-        if (d != NULL) {
-            fprintf(out, "%-13s \"%.60s\"\n", "", d->title);
-        }
+        fprintf(out, "%-6d %-8d %-8ld %-8d %-25s\n",
+                i + 1, r->doc_id, r->score, r->matched_count, name);
     }
 }
