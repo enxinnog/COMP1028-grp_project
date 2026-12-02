@@ -62,6 +62,7 @@ int processDocument(const char*filepath,Document* doc){
     doc->truncated_words=0;
     doc->file_size=0;
     doc->status=DOC_EMPTY;
+    doc->was_cut=0;
 
     file = fopen(filepath,"r");
     if (file == NULL){
@@ -96,6 +97,7 @@ int processDocument(const char*filepath,Document* doc){
         }
         //array full: stop reading this file
         if (doc->word_count>=MAX_WORDS){
+            doc->was_cut=1; //remember the file was cut
             break;
         }
         strcpy(doc->words[doc->word_count],word);   //fscanf limited it to 49 chars
@@ -223,8 +225,8 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         doc_count++;
         total_truncated+=collection[doc_count-1].truncated_words;
         
-        //a document with exactly MAX_WORDS words was cut off at the limit.
-        if (collection[doc_count-1].word_count>=MAX_WORDS){
+        //this document had more than MAX_WORDS words and was cut off
+        if (collection[doc_count-1].was_cut){
             cut_docs++;
         }
     }
@@ -279,4 +281,31 @@ void viewDocument(const char*filepath){
     printf("\n=====================================================================\n\n");
     
     fclose(file);
+}
+
+void previewDocument(const char*filepath,int max_lines){
+    FILE*file;
+    char line[256];
+    int shown=0;
+
+    if(filepath==NULL){
+        fprintf(stderr,"Error: no file given.\n");
+        return;
+    }
+    file=fopen(filepath,"r");
+    if(file==NULL){
+        fprintf(stderr,"Error: cannot open '%s'.\n",filepath);
+        return;
+    }
+    skipBOM(file);
+
+    printf("\n--- Preview: %s (first %d line(s)) ---\n",filepath,max_lines);
+    while(shown<max_lines&&fgets(line,sizeof line,file)!=NULL){
+        fputs(line,stdout);
+        if(strchr(line,'\n')!=NULL)shown++;
+    }
+    if(fgetc(file)!=EOF)printf("...(more not shown)\n");
+    else if(shown==0) printf("(empty file)\n");
+    fclose(file);
+
 }
