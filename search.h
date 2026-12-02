@@ -33,12 +33,10 @@ typedef struct {
 } SearchResults;
 
 int  query_parse(const char *text, Query *q);
-int  search_documents(const Document collection[], int doc_count,
-                      const Query *q, SearchResults *out);
+int  search_documents(const Document collection[], int doc_count, const Query *q, SearchResults *out);
 void search_rank(SearchResults *res);
 void search_results_init(SearchResults *res);
 void search_results_free(SearchResults *res);
-void search_print(FILE *out, const SearchResults *res,
-                  const Document collection[], int doc_count, int top_k);
+void search_print(FILE *out, const SearchResults *res, const Document collection[], int doc_count, int top_k);
 
 #endif
