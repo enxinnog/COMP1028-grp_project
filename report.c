@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "search.h"
 
 //compares two words alphabetically
 static int compareWords(const void*a, const void*b){
@@ -318,4 +319,44 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
         printf("%d result(s) saved to '%s'.\n",count,filename);
     }
     return 1;
+}
+
+//save both report files at once(for the menu)
+int saveAllReports(Document collection[],int doc_count){
+    if(doc_count<=0){
+        printf("No document loaded. Load a collection first.\n");
+        return 0;
+    }
+    int txt_saved=saveReportTxt("report.txt",collection,doc_count);
+    int csv_saved=saveReportCsv("report.csv",collection,doc_count);
+    return txt_saved&&csv_saved;
+}
+
+//save one search's ranked results as CSV (for the menu)
+int exportSearchResults(const char*filename,const SearchResults*res,Document collection[],int doc_count){
+    int*ids=NULL;
+    long*scores=NULL;
+    int i,csv_saved;
+
+    if(res==NULL){
+        return 0;
+    }
+    if(res->count>0){
+        ids=malloc((size_t)res->count*sizeof(int));
+        scores=malloc((size_t)res->count*sizeof(long));
+        if(ids==NULL||scores==NULL){
+            printf("Error: Out of memory while exporting results.\n");
+            free(ids);
+            free(scores);
+            return 0;
+        }
+        for (i=0;i<res->count;i++){
+            ids[i]=res->results[i].doc_id;
+            scores[i]=res->results[i].score;
+        }
+    }
+    csv_saved=saveSearchResultsCsv(filename,res->query.text,ids,scores,res->count,collection,doc_count);
+    free(ids);
+    free(scores);
+    return csv_saved;
 }
