@@ -227,12 +227,14 @@ static void print_menu(const App *app)
 int main(int argc, char *argv[])
 {
     App app;
+    InvertedIndex index;
     const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
 
     load_stopwords("stopwords.txt");
+    index_init(&index);
     app_init(&app, start_dir);
     app_load_collection(&app, app.docs_dir);
-
+    
     for (;;) {
         int choice = -1;
         int status;
@@ -279,15 +281,44 @@ int main(int argc, char *argv[])
             handle_preview_document(&app);
         }else if(choice==7){
             saveAllReport(app.collection, app.doc_count);
-        }else if(choice==8){
-            handle_build_index(&app);
-        }else if(choice==9){
-            handle_build_index(&app);
-        }else if(choice==10){
-            handle_build_index(&app);
+        }else if (choice == 8) {
+            if (app.doc_count <= 0) {
+                printf("No documents loaded. Load a collection first (Option 1).\n");
+            } else if (!index_build(&index, app.collection, app.doc_count)) {
+                printf("Failed to build index.\n");
+            }
+        } else if (choice == 9) {
+            char path_buf[256];
+            if (!index.built) {
+                printf("No built index available to save.\n");
+            } else if (read_line("Enter index file path to save: ", path_buf, sizeof(path_buf))) {
+                if (path_buf[0] == '\0') {
+                    printf("File path cannot be empty.\n");
+                } else {
+                    index_save(&index, app.collection, app.doc_count, path_buf);
+                }
+            }
+        } else if (choice == 10) {
+            char path_buf[256];
+            if (read_line("Enter index file path to load: ", path_buf, sizeof(path_buf))) {
+                if (path_buf[0] == '\0') {
+                    printf("File path cannot be empty.\n");
+                } else {
+                    int loaded;
+                    if (app.doc_count > 0) {
+                        freeDocuments(app.collection, app.doc_count);
+                        app.doc_count = 0;
+                    }
+                    loaded = index_load(&index, app.collection, MAX_DOCS, path_buf);
+                    if (loaded >= 0) {
+                        app.doc_count = loaded;
+                    }
+                }
+            }
         }
     }
 
+    index_free(&index);
     app_clear_collection(&app);
     return 0;
 }
