@@ -16,7 +16,7 @@ void sort_results(IndexResult results[], int count)
 {
     qsort(results, (size_t)count, sizeof(IndexResult), compare_results);
 }
-int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int term_count, SearchResult results[])
+int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int term_count, IndexResult results[])
 {
     int num_docs = (*index).num_docs;
     int *score;
