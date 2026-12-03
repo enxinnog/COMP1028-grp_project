@@ -204,6 +204,7 @@ static void handle_preview_document(const App *app){
         return;
     }
     previewDocument(doc->filepath,10);
+    writeTopTerms(stdout, doc, 10);
 }
 
 static void print_menu(const App *app)
@@ -216,7 +217,7 @@ static void print_menu(const App *app)
     printf("3. Collection statistics\n");
     printf("4. View document by ID\n");
     printf("5. Set Top-K results\n");
-    printf("6. Preview document (first 10 lines)\n");
+    printf("6. Preview document (preview + top terms)\n");
     printf("7. Save statistics report\n");
     printf("8. Build index\n");
     printf("9. Save index\n");
@@ -280,7 +281,7 @@ int main(int argc, char *argv[])
         }else if(choice==6){
             handle_preview_document(&app);
         }else if(choice==7){
-            saveAllReport(app.collection, app.doc_count);
+            saveAllReports(app.collection, app.doc_count);
         }else if (choice == 8) {
             if (app.doc_count <= 0) {
                 printf("No documents loaded. Load a collection first (Option 1).\n");
