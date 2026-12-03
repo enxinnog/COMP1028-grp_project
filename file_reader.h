@@ -24,6 +24,7 @@ typedef struct{
     int truncated_words;    //words longer than 49 chars that were shortened
     long file_size; //size of the file in bytes
     int status; //DOC_NORMAL or DOC_EMPTY
+    int was_cut;
 
 }Document;
 int processDocument(const char*filepath,Document*doc);  //read one file into doc.
@@ -31,4 +32,5 @@ int loadDirectory(const char*dirpath,Document collection[],int max_docs);   //lo
 void freeDocuments(Document collection[],int doc_count);    //free the word buffers of all loaded documents
 Document*findDocumentById(Document collection[],int doc_count,int doc_id);  //return the document with this ID, or NULL if the ID is invalid
 void viewDocument(const char*filepath); //print the full text of a file to the console
+void previewDocument(const char*filepath,int max_lines);    //print only the first lines of a file
 #endif
