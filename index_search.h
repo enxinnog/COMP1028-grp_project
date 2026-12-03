@@ -8,6 +8,6 @@ typedef struct
     int score;
 } IndexResult;
 
-int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int term_count, SearchResult results[]);
+int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int term_count, IndexResult results[]);
 void sort_results(IndexResult results[], int count);
 #endif
