@@ -110,8 +110,10 @@ static void app_load_collection(App *app, const char *folder)
     if (app->doc_count <= 0) {
         printf("No documents loaded from \"%s\".\n", app->docs_dir);
         app->doc_count = 0;
-    } else {
-        printf("Loaded %d document(s) from \"%s\".\n", app->doc_count, app->docs_dir);
+        return;
+    }
+    for (int i=0;i<app->doc_count;i++){
+        normalizeDocument(&app->collection[i]);
     }
 }
 
@@ -149,6 +151,14 @@ static void handle_search(const App *app)
     }
 
     search_print(stdout, &res, app->collection, app->doc_count, app->top_k);
+
+    if (res.count > 0){
+        char answer[8];
+        if (read_line("Save these results to results.cvs? (y/n): ", answer, sizeof(answer)) && (answer[0] == 'y' || answer[0] == 'Y')){
+            exportSearchResults("results.cvs", &res, (Document *)app->collection, app->doc_count);
+        }
+    }
+    
     search_results_free(&res);
 }
 
@@ -174,9 +184,27 @@ static void handle_view_document(const App *app)
         return;
     }
 
-    printf("\n--- Viewing Doc ID %d: %s ---\n", doc->doc_id, doc->filename);
     viewDocument(doc->filepath);
-    printf("--- End of Document ---\n");
+}
+
+static void handle_preview_document(const App *app){
+    int doc_id=0;
+    Document *doc;
+
+    if(app->doc_count<=0){
+        printf("No documents loaded. Load a collection first (Option 1).\n");
+        return;
+    }
+    if(read_int_in_range("Enter document ID to preview:",1,app->doc_count,&doc_id)!=2){
+        return;
+    }
+    doc = findDocumentById((Document *)app->collection, app->doc_count,doc_id);
+    if(doc==NULL){
+        printf("Document ID %d not found.\n",doc_id);
+        return;
+    }
+    previewDocument(doc->filepath,10);
+    writeTopTerms(stdout, doc, 10);
 }
 
 static void print_menu(const App *app)
@@ -189,23 +217,31 @@ static void print_menu(const App *app)
     printf("3. Collection statistics\n");
     printf("4. View document by ID\n");
     printf("5. Set Top-K results\n");
+    printf("6. Preview document (preview + top terms)\n");
+    printf("7. Save statistics report\n");
+    printf("8. Build index\n");
+    printf("9. Save index\n");
+    printf("10. Load index\n");
     printf("0. Exit\n");
 }
 
 int main(int argc, char *argv[])
 {
     App app;
+    InvertedIndex index;
     const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
 
+    load_stopwords("stopwords.txt");
+    index_init(&index);
     app_init(&app, start_dir);
     app_load_collection(&app, app.docs_dir);
-
+    
     for (;;) {
         int choice = -1;
         int status;
 
         print_menu(&app);
-        status = read_int_in_range("Choose an option: ", 0, 5, &choice);
+        status = read_int_in_range("Choose an option: ", 0, 10, &choice);
         if (status == 0) {
             printf("\nInput stream ended. Exiting cleanly.\n");
             break;
@@ -242,9 +278,48 @@ int main(int argc, char *argv[])
                 app.top_k = new_k;
                 printf("Top-K updated to %d.\n", app.top_k);
             }
+        }else if(choice==6){
+            handle_preview_document(&app);
+        }else if(choice==7){
+            saveAllReports(app.collection, app.doc_count);
+        }else if (choice == 8) {
+            if (app.doc_count <= 0) {
+                printf("No documents loaded. Load a collection first (Option 1).\n");
+            } else if (!index_build(&index, app.collection, app.doc_count)) {
+                printf("Failed to build index.\n");
+            }
+        } else if (choice == 9) {
+            char path_buf[256];
+            if (!index.built) {
+                printf("No built index available to save.\n");
+            } else if (read_line("Enter index file path to save: ", path_buf, sizeof(path_buf))) {
+                if (path_buf[0] == '\0') {
+                    printf("File path cannot be empty.\n");
+                } else {
+                    index_save(&index, app.collection, app.doc_count, path_buf);
+                }
+            }
+        } else if (choice == 10) {
+            char path_buf[256];
+            if (read_line("Enter index file path to load: ", path_buf, sizeof(path_buf))) {
+                if (path_buf[0] == '\0') {
+                    printf("File path cannot be empty.\n");
+                } else {
+                    int loaded;
+                    if (app.doc_count > 0) {
+                        freeDocuments(app.collection, app.doc_count);
+                        app.doc_count = 0;
+                    }
+                    loaded = index_load(&index, app.collection, MAX_DOCS, path_buf);
+                    if (loaded >= 0) {
+                        app.doc_count = loaded;
+                    }
+                }
+            }
         }
     }
 
+    index_free(&index);
     app_clear_collection(&app);
     return 0;
 }
