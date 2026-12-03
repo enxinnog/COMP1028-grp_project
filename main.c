@@ -218,6 +218,9 @@ static void print_menu(const App *app)
     printf("5. Set Top-K results\n");
     printf("6. Preview document (first 10 lines)\n");
     printf("7. Save statistics report\n");
+    printf("8. Build index\n");
+    printf("9. Save index\n");
+    printf("10. Load index\n");
     printf("0. Exit\n");
 }
 
@@ -235,7 +238,7 @@ int main(int argc, char *argv[])
         int status;
 
         print_menu(&app);
-        status = read_int_in_range("Choose an option: ", 0, 7, &choice);
+        status = read_int_in_range("Choose an option: ", 0, 10, &choice);
         if (status == 0) {
             printf("\nInput stream ended. Exiting cleanly.\n");
             break;
@@ -276,6 +279,12 @@ int main(int argc, char *argv[])
             handle_preview_document(&app);
         }else if(choice==7){
             saveAllReport(app.collection, app.doc_count);
+        }else if(choice==8){
+            handle_build_index(&app);
+        }else if(choice==9){
+            handle_build_index(&app);
+        }else if(choice==10){
+            handle_build_index(&app);
         }
     }
 
