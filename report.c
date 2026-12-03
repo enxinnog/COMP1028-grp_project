@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "search.h"
 
 //compares two words alphabetically
 static int compareWords(const void*a, const void*b){
@@ -28,8 +29,8 @@ void writeCollectionStats(FILE*out,Document collection[],int doc_count){
         if(collection[i].word_count==0){
             empty_docs++;
         }
-        //a document at MAX_WORDS was cut off when loading
-        if(collection[i].word_count>=MAX_WORDS){
+        //this document was cut at MAX_WORDS when loading
+        if(collection[i].was_cut){
             cut_docs++;
         }
         if(collection[i].word_count>collection[largest].word_count){
@@ -63,7 +64,7 @@ int countUniqueTerms(const Document*doc){
     int unique;
     int i;
 
-    if (doc->word_count==0){
+    if (doc->words==NULL || doc->word_count==0){
         return 0;
     }
 
@@ -132,6 +133,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
 
     //how many words in total? (to know how much memory we need)
     for(d=0;d<doc_count;d++){
+        if(collection[d].words==NULL) continue;
         total+=collection[d].word_count;
     }
     if (total==0){
@@ -144,6 +146,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
         return -1;
     }
     for (d=0;d<doc_count;d++){
+        if(collection[d].words==NULL) continue;
         memcpy(all[pos],collection[d].words,(size_t)collection[d].word_count*sizeof*all);
         pos+=collection[d].word_count;
     }
@@ -221,6 +224,7 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     int d,w;
 
     for (d=0;d<doc_count;d++){
+        if(collection[d].words==NULL)continue;
         total+=collection[d].word_count;
     }
     if (total==0){
@@ -239,7 +243,7 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     //each document's UNIQUE terms go into one big list
     for (d=0;d<doc_count;d++){
         int n=collection[d].word_count;
-        if(n==0){
+        if(n==0 || collection[d].words==NULL){
             continue;
         }
         memcpy(copy,collection[d].words,(size_t)n*sizeof*copy);
@@ -315,4 +319,111 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
         printf("%d result(s) saved to '%s'.\n",count,filename);
     }
     return 1;
+}
+
+//save both report files at once(for the menu)
+int saveAllReports(Document collection[],int doc_count){
+    if(doc_count<=0){
+        printf("No document loaded. Load a collection first.\n");
+        return 0;
+    }
+    int txt_saved=saveReportTxt("report.txt",collection,doc_count);
+    int csv_saved=saveReportCsv("report.csv",collection,doc_count);
+    return txt_saved&&csv_saved;
+}
+
+//save one search's ranked results as CSV (for the menu)
+int exportSearchResults(const char*filename,const SearchResults*res,Document collection[],int doc_count){
+    int*ids=NULL;
+    long*scores=NULL;
+    int i,csv_saved;
+
+    if(res==NULL){
+        return 0;
+    }
+    if(res->count>0){
+        ids=malloc((size_t)res->count*sizeof(int));
+        scores=malloc((size_t)res->count*sizeof(long));
+        if(ids==NULL||scores==NULL){
+            printf("Error: Out of memory while exporting results.\n");
+            free(ids);
+            free(scores);
+            return 0;
+        }
+        for (i=0;i<res->count;i++){
+            ids[i]=res->results[i].doc_id;
+            scores[i]=res->results[i].score;
+        }
+    }
+    csv_saved=saveSearchResultsCsv(filename,res->query.text,ids,scores,res->count,collection,doc_count);
+    free(ids);
+    free(scores);
+    return csv_saved;
+}
+
+typedef struct{
+    char term[MAX_WORD_LEN];
+    int count;
+}TermCount;
+
+static int compareTermCount(const void*a,const void*b){
+    const TermCount*x=(const TermCount*)a;
+    const TermCount*y=(const TermCount*)b;
+    if(x->count!=y->count) return (x->count>y->count)?-1:1;
+    return strcmp(x->term,y->term);
+}
+
+void writeTopTerms(FILE*out,const Document*doc,int top_n){
+    char(*copy)[MAX_WORD_LEN];
+    TermCount*counts;
+    int n,unique,rows,max,i,b;
+    
+    if(out==NULL)return;
+    if(doc==NULL){
+        fprintf(out,"Invalid document ID.\n");
+        return;
+    }
+    if(doc->words==NULL || doc->word_count==0){
+        fprintf(out,"'%s' has no terms to summarise.\n",doc->filename);
+        return;
+    }
+    if(top_n<=0) top_n=TOP_TERMS_DEFAULT;
+
+    n=doc->word_count;
+    copy=malloc((size_t)n*sizeof*copy);
+    counts=malloc((size_t)n*sizeof*counts);
+    if(copy==NULL||counts==NULL){
+        fprintf(stderr,"Error: out of memory.\n");
+        free(copy);
+        free(counts);
+        return;
+    }
+
+    memcpy(copy,doc->words,(size_t)n*sizeof*copy);
+    qsort(copy,(size_t)n,sizeof*copy,compareWords);
+    unique=0;
+    for(i=0;i<n;i++){
+        if(i==0||strcmp(copy[i],copy[i-1])!=0){
+            strcpy(counts[unique].term,copy[i]);
+            counts[unique].count=1;
+            unique++;
+        }
+        else{
+            counts[unique-1].count++;
+        }
+    }
+    qsort(counts,(size_t)unique,sizeof*counts,compareTermCount);
+
+    rows=(unique<top_n)?unique:top_n;
+    max=counts[0].count;
+    fprintf(out,"\nTop %d term(s) in '%s' (%d terms, %d unique)\n",rows,doc->filename,n,unique);
+    for(i=0;i<rows;i++){
+        int bar=counts[i].count*BAR_WIDTH/max;
+        if(bar==0) bar=1;
+        fprintf(out,"%-15.15s ",counts[i].term);
+        for(b=0;b<bar;b++)fputc('#',out);
+        fprintf(out," %d\n",counts[i].count);
+    }
+    free(copy);
+    free(counts);
 }
