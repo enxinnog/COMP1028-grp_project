@@ -4,7 +4,7 @@
 #include"inverted_index.h"
 #include"search.h"
 
-#define REPEATS 100 //run each query this many times, then average
+#define REPEATS 1000 //run each query this many times, then average
 
 static Document collection[MAX_DOCS];
 
