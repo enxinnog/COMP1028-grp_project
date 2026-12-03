@@ -4,17 +4,17 @@
 
 static int compare_results(const void *a, const void *b)
 {
-    const SearchResult *x = (const SearchResult *)a;
-    const SearchResult *y = (const SearchResult *)b;
+    const IndexResult *x = (const IndexResult *)a;
+    const IndexResult *y = (const IndexResult *)b;
     if ((*x).score != (*y).score)
     {
         return (*y).score - (*x).score;
     }
     return (*x).doc_id - (*y).doc_id;
 }
-void sort_results(SearchResult results[], int count)
+void sort_results(IndexResult results[], int count)
 {
-    qsort(results, (size_t)count, sizeof(SearchResult), compare_results);
+    qsort(results, (size_t)count, sizeof(IndexResult), compare_results);
 }
 int index_search(const InvertedIndex *index, char terms[][MAX_WORD_LEN], int term_count, SearchResult results[])
 {
