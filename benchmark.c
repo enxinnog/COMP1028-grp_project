@@ -37,7 +37,7 @@ int main(void){
         printf("Error: cannot create benchmark_results.csv\n");
         return 1;
     }
-    fprintf(csv,"folder, documents, unique_terms, postings, build_s, query, terms, matches, linear_ms, index_ms, speedup, same_results\n");
+    fprintf(csv,"folder,documents,unique_terms,postings,build_s,query,terms,matches,linear_ms,index_ms,speedup,same_results\n");
     
     for(f=0; f<NUM_FOLDERS; f++){
         InvertedIndex index;
