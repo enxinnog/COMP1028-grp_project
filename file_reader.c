@@ -122,13 +122,87 @@ int processDocument(const char*filepath,Document* doc){
     }
     return doc->status;
 }
+//check that a path is a folder
+static int isDirectory(const char*path){
+    struct stat st;
+    if(stat(path,&st)!=0){
+        return 0;
+    }
+    return S_ISDIR(st.st_mode);
+}
 
-//load every .txt file in a folder into a collection[]
-//return the number of documents loaded.
-//in alphabetical file-name order. Unreadable files are skipped.
-int loadDirectory(const char*dirpath, Document collection[],int max_docs){
+//add one name to the growing list (doubles with realloc when full)
+static int addName(char***names, int*count,int*cap,const char*name){
+    if(*count==*cap){
+        int new_cap=(*cap==0)?64:*cap*2;
+        char**bigger=realloc(*names,(size_t)new_cap*sizeof(char*));
+        if (bigger==NULL){
+            return 0;
+        }
+        *names=bigger;
+        *cap=new_cap;
+    }
+    (*names)[*count]=malloc(strlen(name)+1);
+    if((*names)[*count]==NULL){
+        return 0;
+    }
+    strcpy((*names)[*count],name);
+    (*count)++;
+    return 1;
+}
+
+//collect the .txt files of dirpath/prefix into names[]
+static void collectTxtFiles(const char*dirpath,const char*sep,const char*prefix,int depth,char***names,int*count,int*cap){
+    char folder[MAX_PATH_LEN];
     DIR*dir;
     struct dirent*ent;
+    int n;
+
+    n=snprintf(folder,sizeof(folder),"%s%s%s",dirpath,sep,prefix);
+    if(n<0||(size_t)n>=sizeof(folder)){
+        return;
+    }
+    if((dir=opendir(folder))==NULL){
+        return;
+    }
+    while ((ent=readdir(dir))!=NULL){
+        char rel[MAX_FILENAME_LEN];     //name relative to dirpath
+        char full[MAX_PATH_LEN];        //full path, to check if it is a folder
+
+        //skip "this folder" and "parent folder", or we would loop forever
+        if(strcmp(ent->d_name,".")==0||strcmp(ent->d_name,"..")==0){
+            continue;
+        }
+        n=snprintf(rel,sizeof(rel),"%s%s",prefix,ent->d_name);
+        if(n<0||(size_t)n>=sizeof(rel)){
+            fprintf(stderr,"Warning: Skipping '%s' (file name too long).\n",ent->d_name);
+            continue;
+        }
+        if(hasTxtExtension(ent->d_name)){
+            if(!addName(names,count,cap,rel)){
+                fprintf(stderr,"Error: Out of memory while listing files.\n");
+                break;
+            }
+        }
+        else if (depth<MAX_SUBDIR_DEPTH){
+            n=snprintf(full,sizeof(full),"%s%s%s",dirpath,sep,rel);
+            if(n>0&&(size_t)n<sizeof(full)&&isDirectory(full)){
+                char sub[MAX_FILENAME_LEN];
+                n=snprintf(sub,sizeof(sub),"%s/",rel);
+                if (n>0&&(size_t)n<sizeof(sub)){
+                    collectTxtFiles(dirpath,sep,sub,depth+1,names,count,cap);
+                }
+            }
+        }
+    }
+    closedir(dir);
+}
+
+//load every .txt file in a folder and its subfolders into a collection[]
+//return the number of documents loaded.
+//in alphabetical order of their path. Unreadable files are skipped.
+int loadDirectory(const char*dirpath, Document collection[],int max_docs){
+    DIR*dir;
     char**names=NULL;   //dynamic list of .txt file name
     int name_count=0,name_cap=0;
     int doc_count=0;
@@ -148,45 +222,21 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         fprintf(stderr,"Error: Could not open directory '%s'\n",dirpath);
         return 0;
     }
-    //collect the names of all.txt files in the folder
-    while ((ent=readdir(dir))!= NULL){
-        if (!hasTxtExtension(ent->d_name)){
-            continue;
-        }
-        //list is full: double its size with realloc
-        if (name_count==name_cap){
-            int new_cap=(name_cap)==0?64:name_cap*2;
-            char**bigger=realloc(names,(size_t)new_cap*sizeof(char*));
-            if (bigger==NULL){
-                fprintf(stderr,"Error: Out of memory while listing files.\n");
-                break;
-            }
-            names=bigger;
-            name_cap=new_cap;
-        }
-        //copy the name
-        names[name_count]=malloc(strlen(ent->d_name)+1);
-        if (names[name_count]==NULL){
-            fprintf(stderr,"Error: Out of memory while listing files.\n");
-            break;
-        }
-
-        strcpy(names[name_count],ent->d_name);
-        name_count++;
-    }
-
     closedir(dir);
-    
-    if (name_count==0){
+
+    dir_len=strlen(dirpath);
+    sep=(dirpath[dir_len-1]=='/'||dirpath[dir_len-1]=='\\')?"":"/";
+
+    //collect the names of all.txt files, also one folder down
+    collectTxtFiles(dirpath,sep,"",0,&names,&name_count,&name_cap);
+
+    if(name_count==0){
         printf("Warning: No .txt files found in '%s'.\n",dirpath);
         free(names);
         return 0;
     }
     //sort the name
     qsort(names,(size_t)name_count,sizeof(char*),compareNames);
-
-    dir_len=strlen(dirpath);
-    sep=(dirpath[dir_len-1]=='/' || dirpath[dir_len-1]=='\\')?"":"/";
 
     //load each file and give it the next ID
     for (i=0;i<name_count;i++){
