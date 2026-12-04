@@ -53,3 +53,6 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+stage1_docs/
+bench_docs/
