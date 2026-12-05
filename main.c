@@ -128,6 +128,10 @@ static void handle_search(const App *app)
         printf("No documents loaded. Load a collection first (Option 1).\n");
         return;
     }
+    if (app->collection[0].words == NULL){
+        printf("Use option 11 after loading an index.\n");
+        return;
+    }
     if (!read_line("Enter search query: ", query_buf, sizeof(query_buf))) {
         return;
     }
@@ -226,7 +230,7 @@ static void handle_index_search(const App *app, const InvertedIndex *index){
     int count, i, limit;
 
     if (!index->built){
-        printf("No index yet. Build (8) or load (10) an index first.\n");
+        printf("No index yet. Build (Option 8) or load (Option 10) an index first.\n");
         return;
     }
     if (!read_line("Enter search query: ", query_buf, sizeof(query_buf))){
@@ -338,7 +342,9 @@ int main(int argc, char *argv[])
         }else if (choice == 8) {
             if (app.doc_count <= 0) {
                 printf("No documents loaded. Load a collection first (Option 1).\n");
-            } else if (!index_build(&index, app.collection, app.doc_count)) {
+            }else if(app.collection[0].words == NULL){
+                printf("Documents came from an index file. Load the folder again (Option 1) before building an index.\n");
+            }else if (!index_build(&index, app.collection, app.doc_count)) {
                 printf("Failed to build index.\n");
             }else{
                 printf("Index built: %ld terms, %ld postings, %.3f s\n", index.unique_terms, index.total_postings, index.build_time);
