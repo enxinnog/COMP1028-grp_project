@@ -1,22 +1,22 @@
-folder, documents, uniqiue_terms, postings, build_s, query, terms, matches, linear_ms, index_ms, speedup, same_results
-bench_docs/docs100,100,8322,17384,0.0970,space,1,10,0.1880,0.00050,376.0,yes
-bench_docs/docs100,100,8322,17384,0.0970,space shuttle,2,10,0.3070,0.00055,558.2,yes
-bench_docs/docs100,100,8322,17384,0.0970,space shuttle launch orbit,4,11,0.5890,0.00095,620.0,yes
-bench_docs/docs100,100,8322,17384,0.0970,car,1,3,0.2130,0.00025,852.0,yes
-bench_docs/docs100,100,8322,17384,0.0970,car engine,2,5,0.4000,0.00032,1250.0,yes
-bench_docs/docs100,100,8322,17384,0.0970,car engine oil price,4,9,0.5690,0.00068,836.8,yes
-bench_docs/docs100,100,8322,17384,0.0970,quantumbanana,1,0,0.1160,0.00028,414.3,yes
-bench_docs/docs300,300,14117,44492,0.0560,space,1,26,0.5460,0.00116,470.7,yes
-bench_docs/docs300,300,14117,44492,0.0560,space shuttle,2,26,0.8120,0.00137,592.7,yes
-bench_docs/docs300,300,14117,44492,0.0560,space shuttle launch orbit,4,30,1.4330,0.00188,762.2,yes
-bench_docs/docs300,300,14117,44492,0.0560,car,1,15,0.4610,0.00082,562.2,yes
-bench_docs/docs300,300,14117,44492,0.0560,car engine,2,19,0.8430,0.00111,759.5,yes
-bench_docs/docs300,300,14117,44492,0.0560,car engine oil price,4,26,1.4680,0.00154,953.2,yes
-bench_docs/docs300,300,14117,44492,0.0560,quantumbanana,1,0,0.2760,0.00043,641.9,yes
-bench_docs/docs600,600,20268,85906,0.1090,space,1,46,1.0740,0.00200,537.0,yes
-bench_docs/docs600,600,20268,85906,0.1090,space shuttle,2,47,1.5610,0.00242,645.0,yes
-bench_docs/docs600,600,20268,85906,0.1090,space shuttle launch orbit,4,54,2.7120,0.00262,1035.1,yes
-bench_docs/docs600,600,20268,85906,0.1090,car,1,26,0.8130,0.00120,677.5,yes
-bench_docs/docs600,600,20268,85906,0.1090,car engine,2,34,1.5060,0.00164,918.3,yes
-bench_docs/docs600,600,20268,85906,0.1090,car engine oil price,4,51,2.4860,0.00257,967.3,yes
-bench_docs/docs600,600,20268,85906,0.1090,quantumbanana,1,0,0.5170,0.00060,861.7,yes
+folder,documents,unique_terms,postings,build_s,query,terms,matches,linear_ms,index_ms,speedup,same_results
+bench_docs/docs100,100,8322,17384,0.0340,space,1,10,0.3350,0.00067,500.0,yes
+bench_docs/docs100,100,8322,17384,0.0340,space shuttle,2,10,0.4830,0.00112,431.2,yes
+bench_docs/docs100,100,8322,17384,0.0340,space shuttle launch orbit,4,11,0.7740,0.00112,691.1,yes
+bench_docs/docs100,100,8322,17384,0.0340,car,1,3,0.2500,0.00033,757.6,yes
+bench_docs/docs100,100,8322,17384,0.0340,car engine,2,5,0.4300,0.00056,767.9,yes
+bench_docs/docs100,100,8322,17384,0.0340,car engine oil price,4,9,0.7640,0.00106,720.8,yes
+bench_docs/docs100,100,8322,17384,0.0340,quantumbanana,1,0,0.1960,0.00044,445.5,yes
+bench_docs/docs300,300,14117,44492,0.0810,space,1,26,0.7850,0.00190,413.2,yes
+bench_docs/docs300,300,14117,44492,0.0810,space shuttle,2,26,1.1100,0.00217,511.5,yes
+bench_docs/docs300,300,14117,44492,0.0810,space shuttle launch orbit,4,30,1.8380,0.00240,765.8,yes
+bench_docs/docs300,300,14117,44492,0.0810,car,1,15,0.7570,0.00128,591.4,yes
+bench_docs/docs300,300,14117,44492,0.0810,car engine,2,19,1.1830,0.00137,863.5,yes
+bench_docs/docs300,300,14117,44492,0.0810,car engine oil price,4,26,1.9390,0.00216,897.7,yes
+bench_docs/docs300,300,14117,44492,0.0810,quantumbanana,1,0,0.3640,0.00056,650.0,yes
+bench_docs/docs600,600,20268,85906,0.1870,space,1,46,1.3820,0.00358,386.0,yes
+bench_docs/docs600,600,20268,85906,0.1870,space shuttle,2,47,2.4020,0.00378,635.4,yes
+bench_docs/docs600,600,20268,85906,0.1870,space shuttle launch orbit,4,54,3.9440,0.00609,647.6,yes
+bench_docs/docs600,600,20268,85906,0.1870,car,1,26,2.0530,0.00266,771.8,yes
+bench_docs/docs600,600,20268,85906,0.1870,car engine,2,34,3.2570,0.00406,802.2,yes
+bench_docs/docs600,600,20268,85906,0.1870,car engine oil price,4,51,5.1700,0.00530,975.5,yes
+bench_docs/docs600,600,20268,85906,0.1870,quantumbanana,1,0,1.2130,0.00130,933.1,yes
