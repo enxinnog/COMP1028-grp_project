@@ -6,11 +6,10 @@ A command-line search engine written in C. It loads a folder of .txt documents, 
 Both methods return the same results; the index is much faster.
 
 Team
-Member        |ID       |Responsibilities
-Lim En Xin    |20802153 |Inverted index, index save/ load, index search
-Chan Jun Enn  |20801736 |File I/O and document management, statistics and report, dataset preparation
-Yong Chen Sia |20797814 |Tokenizer, stopwords, evaluation, benchmark
-Sim Xi Ee     |20802153 |Main menu, search, sorting
+Lim En Xin - 20802153 - Inverted index, index save/ load, index search
+Chan Jun Enn - 20801736 - File I/O and document management, statistics and report, dataset preparation
+Yong Chen Sia - 20797814 - Tokenizer, stopwords, evaluation, benchmark
+Sim Xi Ee - 20802153 - Main menu, search, sorting
 
 Requirements
 -GCC (tested on Window, also builds on Linux)
@@ -23,19 +22,18 @@ gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sor
 On Linux/macOS use ./search_system newsgroups. The folder name is optional' without it the program loads test_docs.
 
 Menu
-Option |What it does
-1      |Load a document folder (also reads .txt files one subfolder deep)
-2      |Search documents - linear search (Experiment A); results can be saved to results.csv
-3      |Collection statistics
-4      |View a document by ID
-5      |Set Top-K (how many results to show, 1-100)
-6      |Preview a document (first 10 lines) and its top 10 terms
-7      |Save statistics report (report.txt, report.csv)
-8      |Build the inverted index
-9      |Save the index to a file
-10     |Load an index from a file
-11     |Search with the index (Experiment B)
-0      |Exit
+1 - Load a document folder (also reads .txt files one subfolder deep)
+2 - Search documents - linear search (Experiment A); results can be saved to results.csv
+3 - Collection statistics
+4 - View a document by ID
+5 - Set Top-K (how many results to show, 1-100)
+6 - Preview a document (first 10 lines) and its top 10 terms
+7 - Save statistics report (report.txt, report.csv)
+8 - Build the inverted index
+9 - Save the index to a file
+10 - Load an index from a file
+11 - Search with the index (Experiment B)
+0 - Exit
 After loading an index (10), use option 11 to search. To build a new index, load the folder again with option 1.
 
 Other programs
@@ -61,23 +59,22 @@ gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
 .\stage1_test stage1_docs
 
 Project structure
-File/folder        |Contents
-main.c             |Menu program
-file_reader.c/h    |Laoding folders and files, Document struct, view and preview
-tokenizer.c/.h     |Tokenizin, lowercasing, stopword removal
-search.c/h         |Query parsing and linear seach (Experiment A)
-sort_until.c/h     |Merge sort used to ranked results
-inverted_index.c/h |Inverted index (binary search tree + posting lists)
-index_search.c/h   |Index search (Experiment B)
-index_file.c/h     |Save and load the index
-report.c/h         |Statistics, top terms, report and CSV output
-stopword.txt       |Stopword list
-test_docs/         |Small test files, including edges cases
-newsgroups/        |Stage 1 dataset: 600 files from 20 Newsgroups
-cranfield/         |Stage 2 dataset: Cranfield (1400 docs, 255 queries, relevance judgements)
-cranfield_raw      
-bbcsport_flat/     |Stage 3 dataset: BBCSport (737 articles, named category_NNN.txt)
-bench_docs/        |docs100/ docs300/ docs600:random subsets of newsgroups for the benchmark
+main.c - Menu program
+file_reader.c/h - Laoding folders and files, Document struct, view and preview
+tokenizer.c/.h - Tokenizin, lowercasing, stopword removal
+search.c/h - Query parsing and linear seach (Experiment A)
+sort_until.c/h - Merge sort used to ranked results
+inverted_index.c/h - Inverted index (binary search tree + posting lists)
+index_search.c/h - Index search (Experiment B)
+index_file.c/h - Save and load the index
+report.c/h - Statistics, top terms, report and CSV output
+stopword.txt - Stopword list
+test_docs/ - Small test files, including edges cases
+newsgroups/ - Stage 1 dataset: 600 files from 20 Newsgroups
+cranfield/cranfield_raw/ - Stage 2 dataset: Cranfield (1400 docs, 255 queries, relevance judgements)
+      
+bbcsport_flat/ - Stage 3 dataset: BBCSport (737 articles, named category_NNN.txt)
+bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the benchmark
 
 Datasets
 Stage1 - 20 Newsgroups: 600 posts. 600 docs, 20268 unique terms after cleaning.
