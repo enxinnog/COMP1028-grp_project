@@ -1,5 +1,5 @@
 # COMP1028-grp_project
-# Document Search and Information Retrieval System in C
+## Document Search and Information Retrieval System in C
 
 A command-line search engine written in C. It loads a folder of .txt documents, cleans the text (lowercase, removes symbols and stopwords), builds an inverted index, and lets the user search, view documents, see statistics and save reports. It compares two search methods:
 
@@ -96,7 +96,7 @@ tokenizer.c/.h - Tokenizing, lowercasing, stopword removal
 
 search.c/h - Query parsing and linear search (Experiment A)
 
-sort_until.c/h - Merge sort used to rank results
+sort_util.c/h - Merge sort used to rank results
 
 inverted_index.c/h - Inverted index (binary search tree + posting lists)
 
@@ -123,7 +123,7 @@ bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the ben
 
 **Stage2** - Cranfield: cran.all.1400.xml, cran.qry.xml, cranqrel.trec.txt, stored in cranfield_raw/. Split with cran_split, so file cran_0001.txt has document ID 1, matching the relevance file. Documents 471 and 995 are empty.
 
-**Stage 3** - BBCSport: Flattened from the five category folders into bbcsport_flat/. 737 docs, 13167 unique terms.
+**Stage3** - BBCSport: Flattened from the five category folders into bbcsport_flat/. 737 docs, 13167 unique terms.
 
 ## Result summary
 **Stage1**: Option 2 and option 11 give the same matches and scores (e.g. space shuttle: 47 matches, top scores 74/70/57)
