@@ -377,18 +377,17 @@ int main(int argc, char *argv[])
                     FILE *check = fopen(path_buf, "rb");
                     if (check == NULL){
                         printf("Error: Cannot open index file \'%s\'. Current documents kept.\n", path_buf);
-                    }
-                }else {
-                    int loaded;
-                    fclose(check);
-                    if (app.doc_count > 0) {
-                        freeDocuments(app.collection, app.doc_count);
-                        app.doc_count = 0;
-                    }
-                    loaded = index_load(&index, app.collection, MAX_DOCS, path_buf);
-                    if (loaded >= 0) {
-                        app.doc_count = loaded;
-                    }
+                    } else {
+                        int loaded;
+                        fclose(check);
+                        if (app.doc_count > 0) {
+                            freeDocuments(app.collection, app.doc_count);
+                            app.doc_count = 0;
+                        }
+                        loaded = index_load(&index, app.collection, MAX_DOCS, path_buf);
+                        if (loaded >= 0) {
+                            app.doc_count = loaded;
+                        }
                 }
             }
         }else if (choice == 11){
