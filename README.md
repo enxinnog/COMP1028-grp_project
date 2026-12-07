@@ -20,7 +20,7 @@ Yong Chen Sia - 20797814 - Tokenizer, stopwords, evaluation, benchmark
 Sim Xi Ee - 20800885 - Main menu, search, sorting
 
 ## Requirements
-- GCC (tested on Windows)
+- GCC (tested on Windows and macOS)
 
 - Run all commands from the project's top folder, so the program can find stopwords.txt and the dataset folders.
 
@@ -30,7 +30,7 @@ Code:
 gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c report.c index_file.c index_search.c -o search_system
 .\search_system newsgroups
 ```
-The folder name is optional; without it the program starts with no documents loaded, and you can load a folder with option 1.
+On macOS use ./search_system newsgroups. The folder name is optional; without it the program starts with no documents loaded, and you can load a folder with option 1.
 
 ## Menu
 1 - Load a document folder (also reads .txt files one subfolder deep)
