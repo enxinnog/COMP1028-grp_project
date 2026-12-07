@@ -1,4 +1,4 @@
-file,raw_words,clean_words,unique_terms,hit_2000_limit
+file,raw_words,clean_words,unique_terms,hit_5000_limit
 alt.atheism_49960.txt,1704,1092,720,no
 alt.atheism_51060.txt,5000,2619,1108,yes
 alt.atheism_51119.txt,716,347,244,no
