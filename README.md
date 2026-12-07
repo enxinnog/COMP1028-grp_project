@@ -59,6 +59,19 @@ On Linux/macOS use ./search_system newsgroups. The folder name is optional; with
 
 After loading an index (10), use option 11 to search. To build a new index, load the folder again with option 1.
 
+##Index file format
+Option 9 saves the index to a text file and option 10 loads it back (index_file.c). The file looks like this: 
+| Line | Meaning |
+|---|---|
+| `DSIR_INDEX 1` | Header and version; a file without it is rejected |
+| `DOCS n` | n document lines follow |
+| `id words unique status name path` (tab-separated) | One document (status 0 = normal, 1 = empty) |
+| `TERMS t p` | t term lines with p postings in total follow | 
+| `term doc_freq id:freq id:freq ...` | One term and its posting list, e.g. `world 2 3:1 7:1` |
+| `END` | End marker; if missing, the file is reported as incomplete |
+
+See Appendix A of the report for details
+
 ## Other programs
 Each of these has its own main(), so build them separately (do not include main.c)
 
@@ -78,11 +91,7 @@ gcc -Wall -Wextra benchmark.c file_reader.c tokenizer.c inverted_index.c search.
 .\benchmark            (newsgroups 100/300/600 docs -> benchmark_results.csv)
 .\benchmark bbcsport   (Stage 3 BBC Sport -> benchmark_stage3.csv)
 ```
-##### benchmark_stage3 - Experiment A vs B timing on BBCSport ->benchmark_stage3.csv
-```
-gcc -Wall -Wextra benchmark_stage3.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c index_search.c -o benchmark_stage3
-.\benchmark_stage3
-```
+
 ##### stage1_test - Stage 1: tokenizer word counts per file -> stage1_results.csv
 ```
 gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
