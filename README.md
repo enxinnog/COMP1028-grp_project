@@ -129,7 +129,7 @@ bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the ben
 ## Result summary
 **Stage1**: Option 2 and option 11 give the same matches and scores (e.g. space shuttle: 47 matches, top scores 74/70/57)
 
-**Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3806
+**Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3808
 
 **Stage3**: BBCSport: index search 80-1,026 x faster than linear search, same results on all queries
 

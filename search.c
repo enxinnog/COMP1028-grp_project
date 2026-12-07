@@ -83,40 +83,22 @@ void search_results_free(SearchResults *res)
 
 int query_parse(const char *text, Query *q)
 {
-    char raw_tokens[MAX_QUERY_TOKENS][MAX_WORD_LEN];
-    int raw_count;
-    int i;
-
-    if (q == NULL) {
+    QueryStats stats;
+    
+    if(q==NULL){
         return 0;
     }
-    memset(q, 0, sizeof(*q));
-
-    if (text != NULL) {
-        snprintf(q->text, sizeof(q->text), "%s", text);
-    }
-    if (text == NULL) {
+    memset(q,0,sizeof(*q));
+    if(text==NULL){
         return 0;
     }
+    snprintf(q->text, sizeof(q->text), "%s", text);
 
-    raw_count = tokenize(q->text, raw_tokens, MAX_QUERY_TOKENS);
-    for (i = 0; i < raw_count; i++) {
-        if (is_stopword(raw_tokens[i])) {
-            q->stopwords_removed++;
-            continue;
-        }
-        if (find_query_term_index(q, raw_tokens[i]) >= 0) {
-            q->duplicates_removed++;
-            continue;
-        }
-        if (q->term_count >= MAX_QUERY_TERMS) {
-            q->truncated = 1;
-            continue;
-        }
-        snprintf(q->terms[q->term_count], sizeof(q->terms[q->term_count]),
-                 "%s", raw_tokens[i]);
-        q->term_count++;
-    }
+    //same cleaning rules as documents
+    q->term_count=normalizeQueryStats(q->text, q->terms, MAX_QUERY_TERMS, &stats);
+    q->stopwords_removed=stats.stopwords_removed;
+    q->duplicates_removed=stats.duplicates_removed;
+    q->truncated=stats.truncated;
 
     return q->term_count;
 }
