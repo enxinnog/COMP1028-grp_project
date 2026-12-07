@@ -99,11 +99,19 @@ int load_queries(const char *path){
             query_text[id][len]='\0';
 
             //turn line breaks inside the query into spaces
+            size_t w=0;
             for(size_t i=0; i<len; i++){
-                if(query_text[id][i]=='\n'||query_text[id][i]=='\r'){
-                    query_text[id][i]=' ';
+                char ch=query_text[id][i];
+                if(ch=='\r'){
+                    continue;
                 }
+                if (ch=='\n'){
+                    ch=' ';
+                }
+                query_text[id][w]=ch;
+                w++;
             }
+            query_text[id][w]='\0';
             count++;
         }
         p=end;

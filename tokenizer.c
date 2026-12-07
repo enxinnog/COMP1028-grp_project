@@ -99,6 +99,9 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
 /*clean all owrds: split, lowercase, rmv stopwords. then save them back into it*/
 void normalizeDocument(Document *doc)
 {
+    if (doc->words == NULL || doc->is_clean){
+        return;  //no words in memory, or already cleaned
+    }
     /*temporary space for word split*/
     char (*clean)[MAX_WORD_LEN]=malloc(MAX_WORDS*sizeof *clean);
     if (clean==NULL)
@@ -127,6 +130,7 @@ void normalizeDocument(Document *doc)
         strcpy(doc->words[i], clean[i]);
     }
     doc->word_count=clean_count; //update word count
+    doc->is_clean=1;
 
     free(clean);
 }
