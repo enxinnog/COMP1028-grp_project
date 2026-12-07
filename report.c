@@ -165,7 +165,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
 
 //save statistics as a readable text report
 //return 1 on success, 0 if the file cannot be created
-int saveReportTxt(const char*filename,Document collection[],int doc_count){
+int saveReportTxt(const char*filename,Document collection[],int doc_count,const InvertedIndex*index){
     FILE*file;
     int i;
 
@@ -176,7 +176,12 @@ int saveReportTxt(const char*filename,Document collection[],int doc_count){
     }
     fprintf(file,"Document Search System - Statistics Report\n");
     writeCollectionStats(file,collection,doc_count);
-    writeIndexStats(file,collection,doc_count);
+    if(index!=NULL && index->built){
+        writeIndexStatsFromIndex(file,index);
+    }else{
+        writeIndexStats(file,collection,doc_count);
+    }
+    
 
     //full table: All document
     fprintf(file,"\n%-5s %-35s %8s %8s %8s\n","ID","File","Terms","Unique","Bytes");
@@ -228,7 +233,7 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
         total+=collection[d].word_count;
     }
     if (total==0){
-        fprintf(out,"No terms to index.\n");
+        fprintf(out,"No terms in memory (documents may come from a loaded index). Load the folder again (option 1) to calculate index statistics.\n");
         return;
     }
     list=malloc((size_t)total*sizeof*list);
@@ -322,12 +327,12 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
 }
 
 //save both report files at once(for the menu)
-int saveAllReports(Document collection[],int doc_count){
+int saveAllReports(Document collection[],int doc_count,const InvertedIndex*index){
     if(doc_count<=0){
         printf("No document loaded. Load a collection first.\n");
         return 0;
     }
-    int txt_saved=saveReportTxt("report.txt",collection,doc_count);
+    int txt_saved=saveReportTxt("report.txt",collection,doc_count,index);
     int csv_saved=saveReportCsv("report.csv",collection,doc_count);
     return txt_saved&&csv_saved;
 }
@@ -426,4 +431,34 @@ void writeTopTerms(FILE*out,const Document*doc,int top_n){
     }
     free(copy);
     free(counts);
+}
+
+typedef struct{
+    const IndexNode*best;
+}LongestCtx;
+
+static void findLongest(const IndexNode*node, void*context){
+    LongestCtx*ctx=(LongestCtx*)context;
+    if(ctx->best==NULL || node->doc_freq>ctx->best->doc_freq){
+        ctx->best=node;
+    }
+}
+
+void writeIndexStatsFromIndex(FILE*out,const InvertedIndex*index){
+    LongestCtx ctx={NULL};
+    if(out==NULL) return;
+    if(index==NULL || !index->built || index->unique_terms==0){
+        fprintf(out,"No index built. Build (8) or load (10) an index first.\n");
+        return;
+    }
+    index_traverse_inorder(index,findLongest,&ctx);
+
+    fprintf(out,"\n=======================Index Statistics========================\n");
+    fprintf(out,"%-26s %ld\n","Indexed terms:",index->unique_terms);
+    fprintf(out,"%-26s %ld\n","Postings (term-doc pairs):",index->total_postings);
+    fprintf(out,"%-26s %.2f\n","Avg postings per term:",(double)index->total_postings/index->unique_terms);
+    fprintf(out,"%-26s '%s' (in %d of %d documents)\n","Longest posting list:",ctx.best->term,ctx.best->doc_freq,index->num_docs);
+    fprintf(out,"%-26s %d\n","Tree height:",index_height(index));
+    fprintf(out,"%-26s %.1f KB\n","Index memory:",index->memory_bytes/1024.0);
+    fprintf(out,"\n===============================================================\n");
 }
