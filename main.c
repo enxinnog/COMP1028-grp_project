@@ -388,6 +388,7 @@ int main(int argc, char *argv[])
                         if (loaded >= 0) {
                             app.doc_count = loaded;
                         }
+                    }
                 }
             }
         }else if (choice == 11){
