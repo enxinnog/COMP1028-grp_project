@@ -283,7 +283,7 @@ static void print_menu(const App *app)
 
 int main(int argc, char *argv[])
 {
-    App app;
+    static App app;
     InvertedIndex index;
     const char *start_dir = (argc > 1) ? argv[1] : NULL;
 
@@ -294,7 +294,7 @@ int main(int argc, char *argv[])
         app_load_collection(&app, start_dir);
     }
     else{
-        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsports_flat).\n");
+        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsport_flat).\n");
     }
     
     for (;;) {
@@ -328,6 +328,9 @@ int main(int argc, char *argv[])
             handle_search(&app);
         } else if (choice == 3) {
             printCollectionStats(app.collection, app.doc_count);
+            if (index.built) {
+                writeIndexStatsFromIndex(stdout, &index);
+            }
         } else if (choice == 4) {
             handle_view_document(&app);
         } else if (choice == 5) {
@@ -343,7 +346,7 @@ int main(int argc, char *argv[])
         }else if(choice==6){
             handle_preview_document(&app);
         }else if(choice==7){
-            saveAllReports(app.collection, app.doc_count);
+            saveAllReports(app.collection, app.doc_count, &index);
         }else if (choice == 8) {
             if (app.doc_count <= 0) {
                 printf("No documents loaded. Load a collection first (Option 1).\n");
@@ -370,8 +373,14 @@ int main(int argc, char *argv[])
             if (read_line("Enter index file path to load: ", path_buf, sizeof(path_buf))) {
                 if (path_buf[0] == '\0') {
                     printf("File path cannot be empty.\n");
-                } else {
+                } else{
+                    FILE *check = fopen(path_buf, "rb");
+                    if (check == NULL){
+                        printf("Error: Cannot open index file \'%s\'. Current documents kept.\n", path_buf);
+                    }
+                }else {
                     int loaded;
+                    fclose(check);
                     if (app.doc_count > 0) {
                         freeDocuments(app.collection, app.doc_count);
                         app.doc_count = 0;
