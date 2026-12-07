@@ -30,7 +30,7 @@ Code:
 gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c report.c index_file.c index_search.c -o search_system
 .\search_system newsgroups
 ```
-On Linux/macOS use ./search_system newsgroups. The folder name is optional; without it the program loads test_docs.
+On Linux/macOS use ./search_system newsgroups. The folder name is optional; without it the program starts with no documents loaded, and you can load a folder with option 1.
 
 ## Menu
 1 - Load a document folder (also reads .txt files one subfolder deep)
@@ -72,10 +72,11 @@ gcc -Wall -Wextra cran_split.c -o cran_split
 gcc -Wall -Wextra evaluate.c file_reader.c tokenizer.c search.c sort_util.c -o evaluate 
 .\evaluate  
 ```
-##### benchmark - Experiment A vs B timing on 100/300/600 documents-> benchmark_results.csv 
+##### benchmark - Experiment A vs B timing
 ```
 gcc -Wall -Wextra benchmark.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c index_search.c -o benchmark
-.\benchmark
+.\benchmark            (newsgroups 100/300/600 docs -> benchmark_results.csv)
+.\benchmark bbcsport   (Stage 3 BBC Sport -> benchmark_stage3.csv)
 ```
 ##### benchmark_stage3 - Experiment A vs B timing on BBCSport ->benchmark_stage3.csv
 ```
@@ -85,7 +86,7 @@ gcc -Wall -Wextra benchmark_stage3.c file_reader.c tokenizer.c inverted_index.c 
 ##### stage1_test - Stage 1: tokenizer word counts per file -> stage1_results.csv
 ```
 gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
-.\stage1_test stage1_docs
+.\stage1_test newsgroups
 ```
 ## Project structure
 main.c - Menu program
@@ -130,7 +131,7 @@ bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the ben
 
 **Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3806
 
-**Stage3**: BBCSport: index search 80-954 x faster than linear search, same results on all queries
+**Stage3**: BBCSport: index search 80-1,026 x faster than linear search, same results on all queries
 
 ## Known limitations
 - Each document is read up to MAX_WORDS (5000) words; longer documents are cut (9 in newsgroups).
