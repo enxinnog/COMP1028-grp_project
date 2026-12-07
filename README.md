@@ -1,1 +1,144 @@
 # COMP1028-grp_project
+## Document Search and Information Retrieval System in C
+
+A command-line search engine written in C. It loads a folder of .txt documents, cleans the text (lowercase, removes symbols and stopwords), builds an inverted index, and lets the user search, view documents, see statistics and save reports. It compares two search methods:
+
+- **Experiment A** - linear search: reads every word of every document.
+
+- **Experiment B** - index search: looks words up in an inverted index (binary search tree + posting lists).
+
+Both methods return the same results; the index is much faster.
+
+## Team
+
+Lim En Xin - 20802153 - Inverted index, index save/ load, index search
+
+Chan Jun Enn - 20801736 - File I/O and document management, statistics and report, dataset preparation
+
+Yong Chen Sia - 20797814 - Tokenizer, stopwords, evaluation, benchmark
+
+Sim Xi Ee - 20800885 - Main menu, search, sorting
+
+## Requirements
+- GCC (tested on Windows, also builds on Linux)
+
+- Run all commands from the project's top folder, so the program can find stopwords.txt and the dataset folders.
+
+## Build and run the main program
+Code:
+```
+gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c report.c index_file.c index_search.c -o search_system
+.\search_system newsgroups
+```
+On Linux/macOS use ./search_system newsgroups. The folder name is optional; without it the program loads test_docs.
+
+## Menu
+1 - Load a document folder (also reads .txt files one subfolder deep)
+
+2 - Search documents - linear search (Experiment A); results can be saved to results.csv
+
+3 - Collection statistics
+
+4 - View a document by ID
+
+5 - Set Top-K (how many results to show, 1-100)
+
+6 - Preview a document (first 10 lines) and its top 10 terms
+
+7 - Save statistics report (report.txt, report.csv)
+
+8 - Build the inverted index
+
+9 - Save the index to a file
+
+10 - Load an index from a file
+
+11 - Search with the index (Experiment B)
+
+0 - Exit
+
+After loading an index (10), use option 11 to search. To build a new index, load the folder again with option 1.
+
+## Other programs
+Each of these has its own main(), so build them separately (do not include main.c)
+
+##### cran_split - Splits cranfield_raw / cran.all.1400.xml into 1400 files in cranfield/ 
+```
+gcc -Wall -Wextra cran_split.c -o cran_split
+.\cran_split
+```
+##### evaluate - Stage 2: runs the 225 Cranfield queries and measures P@5, P@10, Recall@10 and MRR -> cranfield_results.csv
+```
+gcc -Wall -Wextra evaluate.c file_reader.c tokenizer.c search.c sort_util.c -o evaluate 
+.\evaluate  
+```
+##### benchmark - Experiment A vs B timing on 100/300/600 documents-> benchmark_results.csv 
+```
+gcc -Wall -Wextra benchmark.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c index_search.c -o benchmark
+.\benchmark
+```
+##### benchmark_stage3 - Experiment A vs B timing on BBCSport ->benchmark_stage3.csv
+```
+gcc -Wall -Wextra benchmark_stage3.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c index_search.c -o benchmark_stage3
+.\benchmark_stage3
+```
+##### stage1_test - Stage 1: tokenizer word counts per file -> stage1_results.csv
+```
+gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
+.\stage1_test stage1_docs
+```
+## Project structure
+main.c - Menu program
+
+file_reader.c/h - Loading folders and files, Document struct, view and preview
+
+tokenizer.c/.h - Tokenizing, lowercasing, stopword removal
+
+search.c/h - Query parsing and linear search (Experiment A)
+
+sort_util.c/h - Merge sort used to rank results
+
+inverted_index.c/h - Inverted index (binary search tree + posting lists)
+
+index_search.c/h - Index search (Experiment B)
+
+index_file.c/h - Save and load the index
+
+report.c/h - Statistics, top terms, report and CSV output
+
+stopwords.txt - Stopword list
+
+test_docs/ - Small test files, including edge cases
+
+newsgroups/ - Stage 1 dataset: 600 files from 20 Newsgroups
+
+cranfield/cranfield_raw/ - Stage 2 dataset: Cranfield (1400 docs, 225 queries, relevance judgements)
+
+bbcsport_flat/ - Stage 3 dataset: BBCSport (737 articles, named category_NNN.txt)
+
+bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the benchmark
+
+## Datasets
+**Stage1** - 20 Newsgroups: 600 posts. 600 docs, 20268 unique terms after cleaning.
+
+**Stage2** - Cranfield: cran.all.1400.xml, cran.qry.xml, cranqrel.trec.txt, stored in cranfield_raw/. Split with cran_split, so file cran_0001.txt has document ID 1, matching the relevance file. Documents 471 and 995 are empty.
+
+**Stage3** - BBCSport: Flattened from the five category folders into bbcsport_flat/. 737 docs, 13167 unique terms.
+
+## Result summary
+**Stage1**: Option 2 and option 11 give the same matches and scores (e.g. space shuttle: 47 matches, top scores 74/70/57)
+
+**Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3806
+
+**Stage3**: BBCSport: index search 80-954 x faster than linear search, same results on all queries
+
+## Known limitations
+- Each document is read up to MAX_WORDS (5000) words; longer documents are cut (9 in newsgroups).
+
+- Ranking uses plain term frequency (no TF-IDF or length normalisation), so long documents can rank above more relevant short ones.
+
+- Email headers in newsgroups posts are indexed as normal words.
+
+- Folder names are case-insensitive on Windows but case-sensitive on Linux/macOS
+
+- After loading an index from a file, document words are not in memory, so linear search (option 2) and preview top terms are not available until the folder is loaded again.
