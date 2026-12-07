@@ -92,7 +92,7 @@ static void app_init(App *app, const char *initial_dir)
     memset(app, 0, sizeof(*app));
     app->top_k = DEFAULT_TOP_K;
     snprintf(app->docs_dir, sizeof(app->docs_dir), "%s",
-             (initial_dir != NULL && initial_dir[0] != '\0') ? initial_dir : DEFAULT_DOCS_DIR);
+             (initial_dir != NULL && initial_dir[0] != '\0') ? initial_dir : "(none)");
 }
 
 static void app_clear_collection(App *app)
@@ -285,12 +285,17 @@ int main(int argc, char *argv[])
 {
     App app;
     InvertedIndex index;
-    const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
+    const char *start_dir = (argc > 1) ? argv[1] : NULL;
 
     load_stopwords("stopwords.txt");
     index_init(&index);
     app_init(&app, start_dir);
-    app_load_collection(&app, start_dir);
+    if (start_dir != NULL){
+        app_load_collection(&app, start_dir);
+    }
+    else{
+        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsports_flat).\n");
+    }
     
     for (;;) {
         int choice = -1;
