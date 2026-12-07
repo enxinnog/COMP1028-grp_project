@@ -85,7 +85,7 @@ gcc -Wall -Wextra benchmark_stage3.c file_reader.c tokenizer.c inverted_index.c 
 ##### stage1_test - Stage 1: tokenizer word counts per file -> stage1_results.csv
 ```
 gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
-.\stage1_test stage1_docs
+.\stage1_test newsgroups
 ```
 ## Project structure
 main.c - Menu program
@@ -130,7 +130,7 @@ bench_docs/ - docs100/ docs300/ docs600:random subsets of newsgroups for the ben
 
 **Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3806
 
-**Stage3**: BBCSport: index search 80-954 x faster than linear search, same results on all queries
+**Stage3**: BBCSport: index search 80-1,026 x faster than linear search, same results on all queries
 
 ## Known limitations
 - Each document is read up to MAX_WORDS (5000) words; longer documents are cut (9 in newsgroups).
