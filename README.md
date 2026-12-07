@@ -30,7 +30,7 @@ Code:
 gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c report.c index_file.c index_search.c -o search_system
 .\search_system newsgroups
 ```
-On Linux/macOS use ./search_system newsgroups. The folder name is optional; without it the program loads test_docs.
+On Linux/macOS use ./search_system newsgroups. The folder name is optional; without it the program starts with no documents loaded, and you can load a folder with option 1.
 
 ## Menu
 1 - Load a document folder (also reads .txt files one subfolder deep)
