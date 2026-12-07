@@ -201,7 +201,11 @@ int index_build(InvertedIndex *index, Document collection[], int doc_count)
     for (i = 0; i < doc_count; i++)
     {
         Document *doc = &collection[i];
-        normalizeDocument(doc);
+        if (!(*doc).is_clean)
+        {
+            normalizeDocument(doc);
+            (*doc).is_clean = 1;
+        }
         for (j = 0; j < (*doc).word_count; j++)
         {
             int result = index_add_term(index, (*doc).words[j], (*doc).doc_id);
