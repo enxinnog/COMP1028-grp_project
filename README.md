@@ -72,10 +72,11 @@ gcc -Wall -Wextra cran_split.c -o cran_split
 gcc -Wall -Wextra evaluate.c file_reader.c tokenizer.c search.c sort_util.c -o evaluate 
 .\evaluate  
 ```
-##### benchmark - Experiment A vs B timing on 100/300/600 documents-> benchmark_results.csv 
+##### benchmark - Experiment A vs B timing
 ```
 gcc -Wall -Wextra benchmark.c file_reader.c tokenizer.c inverted_index.c search.c sort_util.c index_search.c -o benchmark
-.\benchmark
+.\benchmark            (newsgroups 100/300/600 docs -> benchmark_results.csv)
+.\benchmark bbcsport   (Stage 3 BBC Sport -> benchmark_stage3.csv)
 ```
 ##### benchmark_stage3 - Experiment A vs B timing on BBCSport ->benchmark_stage3.csv
 ```
