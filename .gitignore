@@ -64,3 +64,7 @@ report.txt
 report.csv
 results.csv
 ~$*
+
+results_normal.csv
+results_none.csv
+result_empty.csv
