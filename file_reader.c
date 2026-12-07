@@ -63,6 +63,7 @@ int processDocument(const char*filepath,Document* doc){
     doc->file_size=0;
     doc->status=DOC_EMPTY;
     doc->was_cut=0;
+    doc->is_clean=0;
 
     file = fopen(filepath,"r");
     if (file == NULL){

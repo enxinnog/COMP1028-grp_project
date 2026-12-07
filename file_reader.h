@@ -26,6 +26,7 @@ typedef struct{
     long file_size; //size of the file in bytes
     int status; //DOC_NORMAL or DOC_EMPTY
     int was_cut;    //1 if the file had more than MAX_WORDS words
+    int is_clean;   //1 after normalizeDocument() has cleaned the words
 
 }Document;
 int processDocument(const char*filepath,Document*doc);  //read one file into doc.
