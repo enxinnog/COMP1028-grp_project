@@ -57,7 +57,7 @@ int main(int argc, char*argv[]){
     printf("\n--- Test 4: bad output folder ---\n");
     searchAndExport("solar","no_such_folder/results.csv",doc_count);
 
-    saveReportTxt("report.txt",collection,doc_count);
+    saveReportTxt("report.txt",collection,doc_count,NULL);
     freeDocuments(collection,doc_count);
     return 0;
 

@@ -27,7 +27,7 @@ int main(int argc,char*argv[]){
     const char*folder=(argc>1)?argv[1]:"td2";
 
     printf("--- Test 1: save reports with no documents ---\n");
-    printf("saveAllReports returned %d\n",saveAllReports(collection,0));
+    printf("saveAllReports returned %d\n",saveAllReports(collection,0,NULL));
 
     int doc_count=loadDirectory(folder,collection,MAX_DOCS);
     if(doc_count==0) return 1;
@@ -35,7 +35,7 @@ int main(int argc,char*argv[]){
     for(int i=0;i<doc_count;i++) normalizeDocument(&collection[i]);
 
     printf("\n--- Test 2: save reports ---\n");
-    printf("saveAllReports returned %d\n",saveAllReports(collection,doc_count));
+    printf("saveAllReports returned %d\n",saveAllReports(collection,doc_count,NULL));
 
     printf("\n--- Test 3: export normal results ---\n");
     searchAndExport("solar energy","results_normal.csv",doc_count);
