@@ -1,0 +1,8 @@
+folder,documents,unique_terms,postings,build_s,query,terms,matches,linear_ms,index_ms,speedup,same_results
+bbcsport_flat,737,13167,102823,0.0870,football,1,120,0.7380,0.00544,135.7,yes
+bbcsport_flat,737,13167,102823,0.0870,match,1,246,0.7880,0.01038,75.9,yes
+bbcsport_flat,737,13167,102823,0.0870,javelin,1,2,0.5080,0.00061,832.8,yes
+bbcsport_flat,737,13167,102823,0.0870,world cup final,3,452,2.0060,0.01873,107.1,yes
+bbcsport_flat,737,13167,102823,0.0870,quantumbanana,1,0,0.4500,0.00053,849.1,yes
+bbcsport_flat,737,13167,102823,0.0870,six-nations,2,224,1.3090,0.00966,135.5,yes
+bbcsport_flat,737,13167,102823,0.0870,goal goal,1,104,0.7740,0.00459,168.6,yes

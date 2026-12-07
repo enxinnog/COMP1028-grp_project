@@ -55,4 +55,3 @@ dkms.conf
 *.dwo
 
 stage1_docs/
-bench_docs/

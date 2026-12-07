@@ -201,7 +201,7 @@ int main (void){
                 if(r<10){
                     hits10++;
                 }
-                if(r==0.0){
+                if(rr==0.0){
                     rr=1.0/(r+1);
                 }
             }

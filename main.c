@@ -7,6 +7,7 @@
 #include "search.h"
 #include "sort_util.h"
 #include "index_file.h" 
+#include "index_search.h"
 
 #define DEFAULT_DOCS_DIR "test_docs"
 #define DEFAULT_TOP_K 10
@@ -91,7 +92,7 @@ static void app_init(App *app, const char *initial_dir)
     memset(app, 0, sizeof(*app));
     app->top_k = DEFAULT_TOP_K;
     snprintf(app->docs_dir, sizeof(app->docs_dir), "%s",
-             (initial_dir != NULL && initial_dir[0] != '\0') ? initial_dir : DEFAULT_DOCS_DIR);
+             (initial_dir != NULL && initial_dir[0] != '\0') ? initial_dir : "(none)");
 }
 
 static void app_clear_collection(App *app)
@@ -127,6 +128,10 @@ static void handle_search(const App *app)
         printf("No documents loaded. Load a collection first (Option 1).\n");
         return;
     }
+    if (app->collection[0].words == NULL){
+        printf("Use option 11 after loading an index.\n");
+        return;
+    }
     if (!read_line("Enter search query: ", query_buf, sizeof(query_buf))) {
         return;
     }
@@ -154,8 +159,19 @@ static void handle_search(const App *app)
 
     if (res.count > 0){
         char answer[8];
-        if (read_line("Save these results to results.cvs? (y/n): ", answer, sizeof(answer)) && (answer[0] == 'y' || answer[0] == 'Y')){
-            exportSearchResults("results.cvs", &res, (Document *)app->collection, app->doc_count);
+
+        for (;;){
+            if (!read_line("Save these results to results.csv? (y/n): ", answer, sizeof(answer))){
+                break;
+            }
+            if ((answer[0] == 'y' || answer[0] == 'Y') && answer[1] == '\0'){
+                exportSearchResults("results.csv", &res, (Document *)app->collection, app->doc_count);
+                break;
+            }
+            if ((answer[0] == 'n' || answer[0] == 'N') && answer[1] == '\0'){
+                break;
+            }
+            printf("Invalid input. Please enter \'y\' or \'n\'.\n");
         }
     }
     
@@ -207,6 +223,45 @@ static void handle_preview_document(const App *app){
     writeTopTerms(stdout, doc, 10);
 }
 
+static void handle_index_search(const App *app, const InvertedIndex *index){
+    char query_buf[MAX_QUERY_LEN];
+    Query q;
+    IndexResult *results;
+    int count, i, limit;
+
+    if (!index->built){
+        printf("No index yet. Build (Option 8) or load (Option 10) an index first.\n");
+        return;
+    }
+    if (!read_line("Enter search query: ", query_buf, sizeof(query_buf))){
+        return;
+    }
+    query_parse(query_buf, &q);
+    if (q.term_count == 0){
+        printf("Query produced no searchable terms.\n");
+        return;
+    }
+    results = malloc((size_t)(index->num_docs + 1) * sizeof(IndexResult));
+    if (results==NULL){
+        printf("Out of memory.\n");
+        return;
+    }
+    count = index_search(index, q.terms, q.term_count, results);
+    if (count <= 0){
+        printf("No matching documents found.\n");
+        free(results);
+        return;
+    }
+    limit = (count < app->top_k) ? count : app->top_k;
+    printf("Matches: %d (showing top %d)\n", count, limit);
+    printf("%-6s %-8s %-8s %s\n", "Rank", "DocID", "Score", "File name");
+    for (i=0; i < limit; i++){
+        Document *doc = findDocumentById((Document *)app->collection, app->doc_count, results[i].doc_id);
+        printf("%-6d %-8d %-8d %s\n", i+1, results[i].doc_id, results[i].score, doc != NULL ? doc->filename : "(unknown)");
+    }
+    free(results);
+}
+
 static void print_menu(const App *app)
 {
     printf("\n=== Document Search Menu ===\n");
@@ -222,6 +277,7 @@ static void print_menu(const App *app)
     printf("8. Build index\n");
     printf("9. Save index\n");
     printf("10. Load index\n");
+    printf("11. Search with index\n");
     printf("0. Exit\n");
 }
 
@@ -229,19 +285,24 @@ int main(int argc, char *argv[])
 {
     App app;
     InvertedIndex index;
-    const char *start_dir = (argc > 1) ? argv[1] : DEFAULT_DOCS_DIR;
+    const char *start_dir = (argc > 1) ? argv[1] : NULL;
 
     load_stopwords("stopwords.txt");
     index_init(&index);
     app_init(&app, start_dir);
-    app_load_collection(&app, app.docs_dir);
+    if (start_dir != NULL){
+        app_load_collection(&app, start_dir);
+    }
+    else{
+        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsports_flat).\n");
+    }
     
     for (;;) {
         int choice = -1;
         int status;
 
         print_menu(&app);
-        status = read_int_in_range("Choose an option: ", 0, 10, &choice);
+        status = read_int_in_range("Choose an option: ", 0, 11, &choice);
         if (status == 0) {
             printf("\nInput stream ended. Exiting cleanly.\n");
             break;
@@ -260,6 +321,7 @@ int main(int argc, char *argv[])
             if (folder_buf[0] == '\0') {
                 printf("Folder path cannot be empty.\n");
             } else {
+                index_free(&index);
                 app_load_collection(&app, folder_buf);
             }
         } else if (choice == 2) {
@@ -285,8 +347,12 @@ int main(int argc, char *argv[])
         }else if (choice == 8) {
             if (app.doc_count <= 0) {
                 printf("No documents loaded. Load a collection first (Option 1).\n");
-            } else if (!index_build(&index, app.collection, app.doc_count)) {
+            }else if(app.collection[0].words == NULL){
+                printf("Documents came from an index file. Load the folder again (Option 1) before building an index.\n");
+            }else if (!index_build(&index, app.collection, app.doc_count)) {
                 printf("Failed to build index.\n");
+            }else{
+                printf("Index built: %ld terms, %ld postings, %.3f s\n", index.unique_terms, index.total_postings, index.build_time);
             }
         } else if (choice == 9) {
             char path_buf[256];
@@ -316,6 +382,8 @@ int main(int argc, char *argv[])
                     }
                 }
             }
+        }else if (choice == 11){
+            handle_index_search(&app, &index);
         }
     }
 
