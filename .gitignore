@@ -55,3 +55,16 @@ dkms.conf
 *.dwo
 
 stage1_docs/
+
+index.txt
+idx.txt
+dump_built.txt
+dump_loaded.txt
+report.txt
+report.csv
+results.csv
+~$*
+
+results_normal.csv
+results_none.csv
+result_empty.csv

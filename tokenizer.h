@@ -13,6 +13,14 @@ int load_stopwords(const char *path); /*load the list of common words to ignore*
 int tokenize(const char *text, char tokens[][MAX_WORD_LEN],int max_tokens); /*break the text to clean search words */
 void normalizeDocument(Document *doc); /*clean whole doc so its words can be put into the index*/
 int normalizeQuery(const char *query, char terms[][MAX_WORD_LEN], int max_terms); /*clean search query*/
+//what was removed while cleaning a query (for mesages to the user)
+typedef struct{
+    long stopwords_removed; //common words skipped
+    int duplicates_removed;  //repeated words skipped
+    int truncated;          //1 if some words were dropped because max_terms was reached
+}QueryStats;
 
+//same cleaning as normalizeQuery, but also fills in stats (stats may be NULL)
+int normalizeQueryStats(const char *query, char terms[][MAX_WORD_LEN], int max_terms, QueryStats *stats);
 
 #endif

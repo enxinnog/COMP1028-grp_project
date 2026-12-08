@@ -76,7 +76,9 @@ int main(int argc, char *argv[]){
             printf("Out of memory\n");
             break;
         }
-        memcpy(copy,doc.words,clean * sizeof *copy);
+        if (clean>0){
+            memcpy(copy,doc.words,clean * sizeof *copy);
+        }
         long unique=count_unique(copy,clean);
         free (copy);
 
@@ -94,7 +96,9 @@ int main(int argc, char *argv[]){
             all=tmp;
             all_cap=new_cap;
         }
-        memcpy(all[all_count],doc.words, clean * sizeof *all);
+        if(clean>0){
+            memcpy(all[all_count],doc.words, clean * sizeof *all);
+        }
         all_count += clean;
 
         fprintf(csv, "%s,%d,%d,%ld,%s\n",entry->d_name,raw,clean,unique,doc.was_cut? "yes":"no");
