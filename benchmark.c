@@ -103,6 +103,7 @@ static void run_folder(const BenchSet *set, const  char *folder, FILE *csv){
     freeDocuments(collection,n);
 }
 
+//choose the benchmark set from the command line (default: newsgroups), then run every folder
 int main(int argc, char *argv[]){
     const BenchSet *set=&sets[0];
     FILE *csv;
