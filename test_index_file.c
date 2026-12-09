@@ -44,6 +44,12 @@ int main(void)
         printf("doc %d %-12s unique = %d path = %s\n", loaded_docs[i].doc_id, loaded_docs[i].filename, index_doc_unique_terms(&loaded, i + 1), loaded_docs[i].filepath);
     }
     index_load(&loaded, loaded_docs, MAX_DOCS, "missing.txt");
+        FILE *t = fopen("truncated.txt", "w");
+    if (t != NULL)
+    {
+        fprintf(t, "DSIR_INDEX 1\nDOCS 3\n");   /* header OK, but the document list is missing */
+        fclose(t);
+    }
     index_load(&loaded, loaded_docs, MAX_DOCS, "truncated.txt");
     index_load(&loaded, loaded_docs, MAX_DOCS, "stopwords.txt");
 
