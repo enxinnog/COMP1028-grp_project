@@ -45,7 +45,12 @@ void writeCollectionStats(FILE*out,Document collection[],int doc_count){
     fprintf(out,"%-22s %d\n","Empty documents:",empty_docs);
     fprintf(out,"%-22s %d\n","Cut at MAX_WORDS:",cut_docs);
     fprintf(out,"%-22s %ld\n","Total terms:",total_terms);
-    fprintf(out,"%-22s %ld\n","Unique terms:",countCollectionUniqueTerms(collection,doc_count));
+    long unique=countCollectionUniqueTerms(collection,doc_count);
+    if(unique==0 && total_terms>0){
+        fprintf(out,"%-22s %s\n","Unique terms:","n/a (loaded from index file - see Index Statistics)");
+    }else{
+        fprintf(out,"%-22s %ld\n","Unique terms:",unique);
+    }
     fprintf(out,"%-22s %.1f\n","Average terms/doc:",(double)total_terms/doc_count);
     fprintf(out,"%-22s %s (%d terms)\n","Largest document:",collection[largest].filename,collection[largest].word_count);
     fprintf(out,"%-22s %s (%d terms)\n","Smallest document:",collection[smallest].filename,collection[smallest].word_count);
