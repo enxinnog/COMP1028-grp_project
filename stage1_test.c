@@ -26,6 +26,7 @@ static long count_unique(char(*words)[MAX_WORD_LEN], long n){
     return unique;
 }
 
+//load every file in the folder, clean it, print raw vs clean word counts and unique terms
 int main(int argc, char *argv[]){
     const char *folder = (argc>1)? argv[1]:"stage1_docs";
     if(load_stopwords("stopwords.txt")==0){

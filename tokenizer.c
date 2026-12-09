@@ -1,3 +1,4 @@
+//rule used for both docs and queries: lowercase, split at non-letters, remove apostophes, drop words shorter than MIN_TOKEN_LEN 2 letters, remove stopwords (sorted list, looked up with bsearch)
 #include "tokenizer.h"
 #include <stdio.h>
 #include <string.h>
