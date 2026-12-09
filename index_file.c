@@ -105,7 +105,10 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
     {
         return load_failed(file, index, "bad document count.");
     }
-    fgets(line, sizeof(line), file);
+    if (fgets(line, sizeof(line), file) == NULL)
+    {
+        return load_failed(file, index, "file ends after DOCS line");
+    }
 
     (*index).doc_unique_terms = (int *)calloc((size_t)doc_count + 1, sizeof(int));
     if ((*index).doc_unique_terms == NULL)
@@ -149,6 +152,7 @@ int index_load(InvertedIndex *index, Document collection[], int max_docs, const 
         (*doc).truncated_words = 0;
         (*doc).file_size = 0;
         (*doc).was_cut = 0;
+        (*doc).is_clean = 1;
         (*doc).status = status;
         (*index).doc_unique_terms[id] = unique;
     }

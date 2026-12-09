@@ -99,6 +99,9 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
 /*clean all owrds: split, lowercase, rmv stopwords. then save them back into it*/
 void normalizeDocument(Document *doc)
 {
+    if (doc->words == NULL || doc->is_clean){
+        return;  //no words in memory, or already cleaned
+    }
     /*temporary space for word split*/
     char (*clean)[MAX_WORD_LEN]=malloc(MAX_WORDS*sizeof *clean);
     if (clean==NULL)
@@ -127,17 +130,32 @@ void normalizeDocument(Document *doc)
         strcpy(doc->words[i], clean[i]);
     }
     doc->word_count=clean_count; //update word count
+    doc->is_clean=1;
 
     free(clean);
 }
 
 /*clean search query*/
 int normalizeQuery(const char*query, char terms[][MAX_WORD_LEN], int max_terms){
+    return normalizeQueryStats(query, terms, max_terms, NULL); //same rules, no stats needed
+}
+
+int normalizeQueryStats(const char*query, char terms[][MAX_WORD_LEN], int max_terms, QueryStats *stats)
+{
     char tokens[MAX_QUERY_TOKENS][MAX_WORD_LEN]; //max 256 words bfr stopwords/repeats
     int n=tokenize(query, tokens, MAX_QUERY_TOKENS); //tokenize
     int count=0; //word count
-    for(int i=0; i<n && count<max_terms; i++){
+
+    if(stats!=NULL){
+        stats->stopwords_removed=0;
+        stats->duplicates_removed=0;
+        stats->truncated=0;
+    }
+    for(int i=0; i<n; i++){
         if (is_stopword(tokens[i])){
+            if(stats!=NULL){
+                stats->stopwords_removed++;
+            }
             {continue;} //skip stopwords
         }
         int duplicate=0; // check if repeat
@@ -147,10 +165,20 @@ int normalizeQuery(const char*query, char terms[][MAX_WORD_LEN], int max_terms){
                 break; //if repeat, stop checking then skip
             }
         }
-        if(!duplicate){
-            strcpy(terms[count],tokens[i]);
-            count++;
+        if(duplicate){
+            if(stats!=NULL){
+                stats->duplicates_removed++;
+            }
+            continue;
         }
+        if(count>=max_terms){  //no space left for a new word
+            if(stats!=NULL){
+                stats->truncated=1;
+            }
+            continue;
+        }
+        strcpy(terms[count],tokens[i]); //keep
+        count++;
     }
     return count;
 }

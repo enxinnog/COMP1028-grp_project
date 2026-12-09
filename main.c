@@ -111,6 +111,7 @@ static void app_load_collection(App *app, const char *folder)
     if (app->doc_count <= 0) {
         printf("No documents loaded from \"%s\".\n", app->docs_dir);
         app->doc_count = 0;
+        snprintf(app->docs_dir, sizeof(app->docs_dir), "(none)");
         return;
     }
     for (int i=0;i<app->doc_count;i++){
@@ -283,7 +284,8 @@ static void print_menu(const App *app)
 
 int main(int argc, char *argv[])
 {
-    App app;
+    static App app;
+    static Document temp_docs[MAX_DOCS];
     InvertedIndex index;
     const char *start_dir = (argc > 1) ? argv[1] : NULL;
 
@@ -294,7 +296,7 @@ int main(int argc, char *argv[])
         app_load_collection(&app, start_dir);
     }
     else{
-        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsports_flat).\n");
+        printf("No folder loaded. Use option 1 to load a folder (e.g. newsgroups, cranfield, bbcsport_flat).\n");
     }
     
     for (;;) {
@@ -328,6 +330,9 @@ int main(int argc, char *argv[])
             handle_search(&app);
         } else if (choice == 3) {
             printCollectionStats(app.collection, app.doc_count);
+            if (index.built) {
+                writeIndexStatsFromIndex(stdout, &index);
+            }
         } else if (choice == 4) {
             handle_view_document(&app);
         } else if (choice == 5) {
@@ -343,7 +348,7 @@ int main(int argc, char *argv[])
         }else if(choice==6){
             handle_preview_document(&app);
         }else if(choice==7){
-            saveAllReports(app.collection, app.doc_count);
+            saveAllReports(app.collection, app.doc_count, &index);
         }else if (choice == 8) {
             if (app.doc_count <= 0) {
                 printf("No documents loaded. Load a collection first (Option 1).\n");
@@ -370,15 +375,41 @@ int main(int argc, char *argv[])
             if (read_line("Enter index file path to load: ", path_buf, sizeof(path_buf))) {
                 if (path_buf[0] == '\0') {
                     printf("File path cannot be empty.\n");
-                } else {
-                    int loaded;
-                    if (app.doc_count > 0) {
-                        freeDocuments(app.collection, app.doc_count);
-                        app.doc_count = 0;
-                    }
-                    loaded = index_load(&index, app.collection, MAX_DOCS, path_buf);
-                    if (loaded >= 0) {
-                        app.doc_count = loaded;
+                } else{
+                    FILE *check = fopen(path_buf, "rb");
+                    char magic[32] = "";
+                    int ver = -1;
+                    if (check == NULL){
+                        printf("Error: Cannot open index file \'%s\'. Current documents kept.\n", path_buf);
+                    } else if (fscanf(check, "%31s %d", magic, &ver) != 2 || strcmp(magic, "DSIR_INDEX") != 0 || ver!= 1){
+                        fclose(check);
+                        printf("Error: \'%s\' is not a valid index file. Current documents kept.\n", path_buf);
+                    }else {
+                        int loaded;
+                        fclose(check);
+                        memset(temp_docs, 0, sizeof(temp_docs));
+                        InvertedIndex temp_index;
+                        index_init(&temp_index);
+                        loaded = index_load(&temp_index, temp_docs, MAX_DOCS, path_buf);
+                        if (loaded < 0) {
+                            printf("Current documents and index kept.\n");
+                        }
+                        else {
+                            index_free(&index);
+                            index = temp_index;
+                            if (app.doc_count > 0){
+                                freeDocuments(app.collection, app.doc_count);
+                                app.doc_count = 0;
+                            }
+                            if (loaded >= 0) {
+                                memcpy(app.collection, temp_docs, (size_t)loaded * sizeof(Document));
+                            }
+                            app.doc_count = loaded;
+                            snprintf(app.docs_dir, sizeof(app.docs_dir), "%.200s (index file)", path_buf);
+
+                        }
+                       
+                        
                     }
                 }
             }
