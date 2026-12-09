@@ -388,8 +388,15 @@ int main(int argc, char *argv[])
                         int loaded;
                         fclose(check);
                         memset(temp_docs, 0, sizeof(temp_docs));
-                        loaded = index_load(&index, temp_docs, MAX_DOCS, path_buf);
-                        if (loaded >= 0) {
+                        InvertedIndex temp_index;
+                        index_init(&temp_index);
+                        loaded = index_load(&temp_index, temp_docs, MAX_DOCS, path_buf);
+                        if (loaded < 0) {
+                            printf("Current documents and index kept.\n");
+                        }
+                        else {
+                            index_free(&index);
+                            index = temp_index;
                             if (app.doc_count > 0){
                                 freeDocuments(app.collection, app.doc_count);
                                 app.doc_count = 0;
@@ -398,8 +405,10 @@ int main(int argc, char *argv[])
                                 memcpy(app.collection, temp_docs, (size_t)loaded * sizeof(Document));
                             }
                             app.doc_count = loaded;
+                            snprintf(app.docs_dir, sizeof(app.docs_dir), "%.200s (index file)", path_buf);
+
                         }
-                        
+                       
                         
                     }
                 }
