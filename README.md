@@ -131,6 +131,8 @@ stopwords.txt - Stopword list
 
 test_docs/ - Small test files, including edge cases
 
+td2/ - 3 tiny files used by test_report_menu and test_search_report
+
 newsgroups/ - Stage 1 dataset: 600 files from 20 Newsgroups
 
 cranfield/ - Stage 2 documents: 1400 files made by cran_split
@@ -154,6 +156,8 @@ bench_docs/ - docs100/ docs300/ docs600: random subsets of newsgroups for the be
 **Stage2**: Cranfield, 225 queries: mean P@5 0.1742, P@10 0.1418, Recall@10 0.2391, MRR 0.3808
 
 **Stage3**: BBCSport: index search 80-1,026 x faster than linear search, same results on all queries
+
+Speed-up figures are medians of 3 runs (runB1-3.csv, runS1-3.csv; worked in benchmark_B_check.xlsx and benchmark_stage3_check.xlsx). benchmark_results.csv and benchmark_stage3.csv are the latest single run, so their numbers differ slightly. 
 
 ## Known limitations
 - Each document is read up to MAX_WORDS (5000) words; longer documents are cut (9 in newsgroups).

@@ -1,4 +1,4 @@
-folder, documents, unqiue_terms, postings, build_s, query, terms, matches, avg_ms
+folder, documents, unique_terms, postings, build_s, query, terms, matches, avg_ms
 bench_docs/docs100,100,8322,17384,0.0370,space,1,10,0.3010
 bench_docs/docs100,100,8322,17384,0.0370,space shuttle,2,10,0.4240
 bench_docs/docs100,100,8322,17384,0.0370,space shuttle launch orbit,4,11,0.7830
