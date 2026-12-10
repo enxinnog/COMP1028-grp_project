@@ -14,7 +14,7 @@
 #define MAX_SET_FOLDERS 3
 #define MAX_SET_QUERIES 7
 #define REPEATS 1000 //run each query this many times, then average
-#define INDEX_REPEATS 100000 //idex search is much faster so it needs more runs to measure
+#define INDEX_REPEATS 100000 //index search is much faster so it needs more runs to measure
 
 static Document collection[MAX_DOCS];
 static IndexResult idx_results[MAX_DOCS];

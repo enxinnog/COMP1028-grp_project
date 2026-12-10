@@ -32,6 +32,23 @@ gcc -Wall -Wextra main.c file_reader.c tokenizer.c inverted_index.c search.c sor
 ```
 On macOS use ./search_system newsgroups. The folder name is optional; without it the program starts with no documents loaded, and you can load a folder with option 1.
 
+## Build and run the GUI (optional)
+A GTK 3 window with the same features as the menu program. Run these commands in the **MSYS2 UCRT64** terminal (not PowerShell).
+
+First time only (install GTK, pkg-config and gcc; press Enter / Y when asked):
+```
+pacman -S --needed mingw-w64-ucrt-x86_64-gtk3 mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-gcc
+```
+
+Build and run (first go to the project folder, e.g. cd /d/COMP1028-grp_project):
+```
+gcc -Wall -Wextra gui_gtk.c file_reader.c tokenizer.c search.c sort_util.c inverted_index.c index_search.c index_file.c report.c -o search_gui $(pkg-config --cflags --libs gtk+-3.0)
+./search_gui.exe
+```
+
+If `pkg-config: command not found` or `gtk/gtk.h: No such file` appears, use the terminal labelled UCRT64 or run the install command again.
+````
+
 ## Menu
 1 - Load a document folder (also reads .txt files one subfolder deep)
 
@@ -100,6 +117,7 @@ gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
 ```
 ## Project structure
 main.c - Menu program
+gui_gtk.c - GTK 3 graphical interface (same modules as the menu program)
 
 file_reader.c/h - Loading folders and files, Document struct, view and preview
 
