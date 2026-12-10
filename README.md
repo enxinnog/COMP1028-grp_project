@@ -47,7 +47,6 @@ gcc -Wall -Wextra gui_gtk.c file_reader.c tokenizer.c search.c sort_util.c inver
 ```
 
 If `pkg-config: command not found` or `gtk/gtk.h: No such file` appears, use the terminal labelled UCRT64 or run the install command again.
-````
 
 ## Menu
 1 - Load a document folder (also reads .txt files one subfolder deep)
@@ -115,8 +114,38 @@ gcc -Wall -Wextra benchmark.c file_reader.c tokenizer.c inverted_index.c search.
 gcc -Wall -Wextra stage1_test.c tokenizer.c file_reader.c -o stage1_test
 .\stage1_test newsgroups
 ```
+
+##### Unit tests - one program per module
+Build and run each test separately (do not include main.c).
+```
+gcc -Wall -Wextra test_tokenizer.c tokenizer.c file_reader.c -o test_tokenizer
+.\test_tokenizer                     (expected: 12 passed, 0 failed)
+
+gcc -Wall -Wextra test_queries.c tokenizer.c -o test_queries
+.\test_queries                       (expected: 14 passed, 0 failed)
+
+gcc -Wall -Wextra test_file_reader.c file_reader.c -o test_file_reader
+.\test_file_reader test_docs         (lists the 10 test files, 5034 words; then enter a document ID 1-10)
+
+gcc -Wall -Wextra test_inverted_index.c inverted_index.c tokenizer.c file_reader.c -o test_inverted_index
+.\test_inverted_index test_docs      (terms and unique terms per test file)
+
+gcc -Wall -Wextra test_index_file.c index_file.c inverted_index.c tokenizer.c file_reader.c -o test_index_file
+.\test_index_file test_docs          (save/load, plus missing, damaged and non-index files)
+
+gcc -Wall -Wextra test_report.c report.c inverted_index.c tokenizer.c file_reader.c -o test_report
+.\test_report test_docs              (statistics and report export; then enter a document ID 1-10)
+
+gcc -Wall -Wextra test_report_menu.c report.c search.c sort_util.c inverted_index.c tokenizer.c file_reader.c -o test_report_menu
+.\test_report_menu                   (uses td2/)
+
+gcc -Wall -Wextra test_search_report.c report.c search.c sort_util.c inverted_index.c tokenizer.c file_reader.c -o test_search_report
+.\test_search_report                 (uses td2/)
+```
+
 ## Project structure
 main.c - Menu program
+
 gui_gtk.c - GTK 3 graphical interface (same modules as the menu program)
 
 file_reader.c/h - Loading folders and files, Document struct, view and preview
