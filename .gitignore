@@ -69,3 +69,8 @@ results_normal.csv
 results_none.csv
 result_empty.csv
 truncated.txt
+
+!search_system.exe
+gui_temp.txt
+.DS_Store
+.vscode/
