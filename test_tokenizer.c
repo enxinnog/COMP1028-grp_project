@@ -1,6 +1,7 @@
 //unit tests for tokenizer.c 
 #include <stdio.h>
-#include<string.h>
+#include <string.h>
+#include <stdlib.h>
 #include "tokenizer.h"
 
 static int passed=0, failed=0;
@@ -34,7 +35,7 @@ int main(void){
     to_lowercase(s);
     printf("to_lowercase -> \"%s\" (expect \"hello world\")\n\n",s);
 
-    /*tokenize: edit the expected ans to match the rules*/
+    /*tokenize: expected words follow the tokenizer rules*/
     const char *e1[]={"hello","world"};
     check("Hello World!",2,e1);
     const char *e2[]={"renewable","energy"};
@@ -76,6 +77,7 @@ int main(void){
     for(int i=0; i<doc.word_count; i++){
         printf("  [%s]\n",doc.words[i]);
     }
+    free(doc.words);
     printf("\n%d passed, %d failed\n", passed, failed);
     return failed? 1:0;
 }   

@@ -1,4 +1,4 @@
-folder, documents, uniqiue_terms, postings, build_s, query, terms, matches, linear_ms, index_ms, speedup, same_results
+folder, documents, unique_terms, postings, build_s, query, terms, matches, linear_ms, index_ms, speedup, same_results
 bench_docs/docs100,100,8322,17384,0.0970,space,1,10,0.1880,0.00050,376.0,yes
 bench_docs/docs100,100,8322,17384,0.0970,space shuttle,2,10,0.3070,0.00055,558.2,yes
 bench_docs/docs100,100,8322,17384,0.0970,space shuttle launch orbit,4,11,0.5890,0.00095,620.0,yes
