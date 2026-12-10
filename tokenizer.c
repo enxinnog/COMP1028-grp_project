@@ -56,7 +56,7 @@ void to_lowercase(char *s)
     }
 }
 
-/*spilt text into lowercase, dropping symbols, digits n words < 2 letters. rmv apostrophes, return amt of words found*/
+/*split text into lowercase, dropping symbols, digits n words < 2 letters. rmv apostrophes, return amt of words found*/
 int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
 {
     int count=0;
@@ -97,7 +97,7 @@ int tokenize(const char *text, char tokens[][MAX_WORD_LEN], int max_tokens)
     return count;
 }
 
-/*clean all owrds: split, lowercase, rmv stopwords. then save them back into it*/
+/*clean all words: split, lowercase, rmv stopwords. then save them back into it*/
 void normalizeDocument(Document *doc)
 {
     if (doc->words == NULL || doc->is_clean){
@@ -107,7 +107,7 @@ void normalizeDocument(Document *doc)
     char (*clean)[MAX_WORD_LEN]=malloc(MAX_WORDS*sizeof *clean);
     if (clean==NULL)
     {
-        printf("Error: out of memort in normalizeDocument.\n");
+        printf("Error: out of memorys in normalizeDocument.\n");
         return;
     }
     
