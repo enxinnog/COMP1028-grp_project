@@ -4,6 +4,7 @@
 #include "search.h"
 #include "sort_util.h"
 
+//return the index of term or -1 if not found
 static int find_query_term_index(const Query *q, const char *term)
 {
     int i;
@@ -16,6 +17,7 @@ static int find_query_term_index(const Query *q, const char *term)
     return -1;
 }
 
+//sort result by high score first, then more distinct terms and then doc_id
 static int compare_results(const void *a, const void *b)
 {
     const SearchResult *ra = (const SearchResult *)a;
@@ -33,6 +35,7 @@ static int compare_results(const void *a, const void *b)
     return 0;
 }
 
+//return a single-bit mask or 0 if out of range
 static unsigned long term_bit_mask(int term_idx)
 {
     if (term_idx < 0 || (size_t)term_idx >= sizeof(unsigned long) * 8) {
@@ -40,7 +43,7 @@ static unsigned long term_bit_mask(int term_idx)
     }
     return 1UL << term_idx;
 }
-
+//count number of distinct matched query terms
 static int count_set_bits(unsigned long mask)
 {
     int count = 0;
@@ -52,6 +55,7 @@ static int count_set_bits(unsigned long mask)
     return count;
 }
 
+//free the results array and reset the counters
 static void reset_results_payload(SearchResults *res)
 {
     free(res->results);
@@ -61,6 +65,7 @@ static void reset_results_payload(SearchResults *res)
     res->valid = 0;
 }
 
+//initialize a SearchResults struct before use
 void search_results_init(SearchResults *res)
 {
     if (res == NULL) {
@@ -73,6 +78,7 @@ void search_results_init(SearchResults *res)
     res->valid = 0;
 }
 
+//free memory of SearchResults struct
 void search_results_free(SearchResults *res)
 {
     if (res == NULL) {
@@ -81,6 +87,7 @@ void search_results_free(SearchResults *res)
     reset_results_payload(res);
 }
 
+//parse query using the same normalization and stopword rules as documents
 int query_parse(const char *text, Query *q)
 {
     QueryStats stats;
@@ -103,20 +110,17 @@ int query_parse(const char *text, Query *q)
     return q->term_count;
 }
 
+//sort matched documents using merge_sort
 void search_rank(SearchResults *res)
 {
     if (res == NULL || res->results == NULL || res->count < 2) {
         return;
     }
-    (void)merge_sort(res->results, (size_t)res->count,
-                     sizeof(SearchResult), compare_results);
+    (void)merge_sort(res->results, (size_t)res->count, sizeof(SearchResult), compare_results);
 }
 
-static int build_matched_results(const long *scores,
-                                 const unsigned long *masks,
-                                 const Document collection[],
-                                 int doc_count,
-                                 SearchResults *out)
+//pack documents into array and rank them
+static int build_matched_results(const long *scores, const unsigned long *masks, const Document collection[], int doc_count, SearchResults *out)
 {
     int i;
     int match_count = 0;
@@ -153,8 +157,8 @@ static int build_matched_results(const long *scores,
     return 1;
 }
 
-int search_documents(const Document collection[], int doc_count,
-                     const Query *q, SearchResults *out)
+//run linear search on loaded documents and store ranked matches
+int search_documents(const Document collection[], int doc_count, const Query *q, SearchResults *out)
 {
     clock_t start_time;
     long *scores = NULL;
@@ -176,6 +180,7 @@ int search_documents(const Document collection[], int doc_count,
         return 1;
     }
 
+    //temporary per document score
     scores = (long *)calloc((size_t)doc_count, sizeof(long));
     masks = (unsigned long *)calloc((size_t)doc_count, sizeof(unsigned long));
     if (scores == NULL || masks == NULL) {
@@ -184,6 +189,7 @@ int search_documents(const Document collection[], int doc_count,
         return 0;
     }
 
+    //scan each document word by word and count frequencies of matches
     for (d = 0; d < doc_count; d++) {
         int limit = collection[d].word_count;
         if (limit > MAX_WORDS) {
@@ -213,8 +219,8 @@ int search_documents(const Document collection[], int doc_count,
     return 1;
 }
 
-void search_print(FILE *out, const SearchResults *res,
-                  const Document collection[], int doc_count, int top_k)
+//print parsed query summary and top_k results 
+void search_print(FILE *out, const SearchResults *res, const Document collection[], int doc_count, int top_k)
 {
     int limit;
     int i;
