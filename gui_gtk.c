@@ -246,31 +246,42 @@ static void on_save_index(GtkWidget *w, gpointer data)
 static void loadIndexFile(const char *path)
 {
     char msg[700];
+    FILE *check;
     int loaded;
-    FILE *check = fopen(path, "rb");
+    static Document temp_docs[MAX_DOCS];
+    InvertedIndex temp_index;
+    char magic[32];
+    int ver = 0;
 
-    if (check == NULL) {
-        snprintf(msg, sizeof(msg), "Cannot open index file \"%s\". Current documents kept.", path);
-        logMsg(msg);
+    check = fopen(path, "rb");
+    if (check == NULL || fscanf(check, "%31s %d", magic, &ver) != 2 ||
+        strcmp(magic, "DSIR_INDEX") != 0 || ver != 1) {
+        if (check != NULL) fclose(check);
+        logMsg("Not a valid index file. Current documents and index kept.");
         return;
     }
     fclose(check);
 
+    memset(temp_docs, 0, sizeof(temp_docs));
+    index_init(&temp_index);
+    loaded = index_load(&temp_index, temp_docs, MAX_DOCS, path);
+    if (loaded < 0) {
+        index_free(&temp_index);
+        logMsg("Failed to load the index file. Current documents and index kept.");
+        return;
+    }
+
     clearCollection();
     clearLastSearch();
     clearText(detail_view);
-    loaded = index_load(&app_index, collection, MAX_DOCS, path);
-    if (loaded < 0) {
-        doc_count = 0;
-        snprintf(docs_dir, sizeof(docs_dir), "(none)");
-        logMsg("Failed to load the index file (it may be damaged or not an index file).");
-    } else {
-        doc_count = loaded;
-        snprintf(docs_dir, sizeof(docs_dir), "%s", path);
-        snprintf(msg, sizeof(msg), "Index loaded: %d documents, %ld terms. Use Index search.",
-                 doc_count, app_index.unique_terms);
-        logMsg(msg);
-    }
+    index_free(&app_index);
+    app_index = temp_index;
+    if (loaded > 0) memcpy(collection, temp_docs, (size_t)loaded * sizeof(Document));
+    doc_count = loaded;
+    snprintf(docs_dir, sizeof(docs_dir), "%s", path);
+    snprintf(msg, sizeof(msg), "Index loaded: %d documents, %ld terms. Use Index search.",
+             doc_count, app_index.unique_terms);
+    logMsg(msg);
     updateStatus();
 }
 
