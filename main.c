@@ -9,7 +9,6 @@
 #include "index_file.h" 
 #include "index_search.h"
 
-#define DEFAULT_DOCS_DIR "test_docs"
 #define DEFAULT_TOP_K 10
 
 typedef struct {
@@ -212,7 +211,7 @@ static void handle_preview_document(const App *app){
         printf("No documents loaded. Load a collection first (Option 1).\n");
         return;
     }
-    if(read_int_in_range("Enter document ID to preview:",1,app->doc_count,&doc_id)!=2){
+    if(read_int_in_range("Enter document ID to preview: ",1,app->doc_count,&doc_id)!=2){
         return;
     }
     doc = findDocumentById((Document *)app->collection, app->doc_count,doc_id);
