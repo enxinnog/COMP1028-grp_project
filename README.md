@@ -199,7 +199,7 @@ bench_docs/ - docs100/ docs300/ docs600: random subsets of newsgroups for the be
 report_bbcsport.txt, report_bbcsport.csv - statistics report for the BBCSport dataset (made with option 7)
 
 ## Datasets
-**Stage1** - 20 Newsgroups: 600 posts, 20268 unique terms after cleaning.
+**Stage1** - 20 Newsgroups: 600 posts, 20268 unique terms after cleaning (143,599 after), 20268 unique terms after cleaning. Run ```.\stage1_test newsgroups ```to reproduce these counts.
 
 **Stage2** - Cranfield: cran.all.1400.xml, cran.qry.xml, cranqrel.trec.txt, stored in cranfield_raw/. Split with cran_split, so file cran_0001.txt has document ID 1, matching the relevance file. Documents 471 and 995 are empty.
 
