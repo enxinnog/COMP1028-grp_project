@@ -190,6 +190,8 @@ bbcsport_flat/ - Stage 3 dataset: BBCSport (737 articles, named category_NNN.txt
 
 bench_docs/ - docs100/ docs300/ docs600: random subsets of newsgroups for the benchmark
 
+report_bbcsport.txt, report_bbcsport.csv - statistics report for the BBCSport dataset (made with option 7)
+
 ## Datasets
 **Stage1** - 20 Newsgroups: 600 posts, 20268 unique terms after cleaning.
 
