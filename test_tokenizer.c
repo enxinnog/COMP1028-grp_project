@@ -1,8 +1,12 @@
+//unit tests for tokenizer.c 
 #include <stdio.h>
-#include<string.h>
+#include <string.h>
+#include <stdlib.h>
 #include "tokenizer.h"
 
 static int passed=0, failed=0;
+
+//tokenize one input and compare with the expected words; prints PASS or FAIL
 static void check(const char *input, int expected_count, const char *expected[])
 {
     char tokens[20][MAX_WORD_LEN]; //at most 20 result words
@@ -31,7 +35,7 @@ int main(void){
     to_lowercase(s);
     printf("to_lowercase -> \"%s\" (expect \"hello world\")\n\n",s);
 
-    /*tokenize: edit the expected ans to match the rules*/
+    /*tokenize: expected words follow the tokenizer rules*/
     const char *e1[]={"hello","world"};
     check("Hello World!",2,e1);
     const char *e2[]={"renewable","energy"};
@@ -63,6 +67,8 @@ int main(void){
     int q2=normalizeQuery("the and a", terms,20);
     printf("%s query \"the and a\" -> %d term(s) (expect 0)\n",q2==0 ? "PASS" : "FAIL",q2);
     q2==0? passed++:failed++;
+    
+    //normalizeDocument on a real file (dummy.txt)
     static Document doc;
     processDocument("test_docs/dummy.txt",&doc);
     printf("\nBefore normalise: %d words\n", doc.word_count);
@@ -71,6 +77,7 @@ int main(void){
     for(int i=0; i<doc.word_count; i++){
         printf("  [%s]\n",doc.words[i]);
     }
+    free(doc.words);
     printf("\n%d passed, %d failed\n", passed, failed);
     return failed? 1:0;
 }   

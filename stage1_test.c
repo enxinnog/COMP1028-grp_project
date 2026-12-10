@@ -26,8 +26,9 @@ static long count_unique(char(*words)[MAX_WORD_LEN], long n){
     return unique;
 }
 
+//load every file in the folder, clean it, print raw vs clean word counts and unique terms
 int main(int argc, char *argv[]){
-    const char *folder = (argc>1)? argv[1]:"stage1_docs";
+    const char *folder = (argc>1)? argv[1]:"newsgroups";
     if(load_stopwords("stopwords.txt")==0){
         printf("Warning: no stopwords loaded.\n");
     }
@@ -60,7 +61,9 @@ int main(int argc, char *argv[]){
         }
         char path[512];
         snprintf(path,sizeof path,"%s/%s",folder,entry->d_name);
-        processDocument(path,&doc);
+        if(processDocument(path,&doc)==DOC_UNREADABLE){
+            continue;
+        }
         int raw=doc.word_count;
         if(doc.was_cut){
             truncated++;

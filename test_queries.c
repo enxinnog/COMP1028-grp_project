@@ -1,3 +1,4 @@
+//unit tests for query cleaning (normalizeQuery): 14 edge cases
 #include <stdio.h>
 #include <string.h>
 #include "tokenizer.h"
@@ -31,6 +32,7 @@ static void checkQuery(const char*label,const char*query,int expected_count,cons
 
 }
 
+//run the query test cases: normal, same result, nothing searchable and very long queries
 int main(void){
     char longq[3000]="";
     int i;

@@ -1,3 +1,8 @@
+/*Input:  cranfield/ (1400 documents), cranfield_raw/cran.qry.xml (225 queries),
+ *        cranfield_raw/cranqrel.trec.txt (relevance judgements)
+ * Output: mean P@5, P@10, Recall@10, MRR on screen; per-query table in cranfield_results.csv
+*/
+
 #include<stdio.h>
 #include<stdlib.h>
 #include<string.h>
@@ -6,10 +11,13 @@
 #include "tokenizer.h"
 #include "search.h"
 #include <time.h>
-#define NUM_QUERIES 225
-#define NUM_DOCS 1400
-static unsigned char relevant[NUM_QUERIES+1][NUM_DOCS+1];
-static int relevant_count[NUM_QUERIES+1];
+#define NUM_QUERIES 225 //queries in cran.qry.xml
+#define NUM_DOCS 1400   //documents in the cranfield folder
+static unsigned char relevant[NUM_QUERIES+1][NUM_DOCS+1];  //relevant[q][d]=1 if document d is relevant to query q
+static int relevant_count[NUM_QUERIES+1];  //number of relevant documents per query
+
+//read the relevance file (query 0 doc relevance per line). only relevance>0 counts as relevant
+//returns the number of relevant pairs, or -1 on error
 int load_qrels(const char *path){
     FILE *fp = fopen(path,"r");
     int q, zero, d, rel;
@@ -33,8 +41,10 @@ int load_qrels(const char *path){
 }
 
 #define MAX_QTEXT 1024
-static char query_text[NUM_QUERIES + 1][MAX_QTEXT];
+static char query_text[NUM_QUERIES + 1][MAX_QTEXT]; //query text, numbered 1...225 by position
 static Document collection[MAX_DOCS];
+
+//read a whole file into one malloc'd string (caller frees it). returns NULL on error
 char *read_whole_file(const char *path){
     FILE *fp=fopen(path,"rb");
     long size;
@@ -61,6 +71,8 @@ char *read_whole_file(const char *path){
 }
 
 //read queries file. returns amt of queries saved, or -1 on error.
+//queries are numbered by position (1...225) to match the relevance file, not by <num>
+//returns the number of queries saved, or -1 on error
 int load_queries(const char *path){
     char *buf = read_whole_file(path);
     char *p;
@@ -121,6 +133,7 @@ int load_queries(const char *path){
     return count;
 }
 
+//Stage 2: run every Cranfield query with linear search and measure P@5, P@10, Recall@10 and MRR
 int main (void){
     int pairs=load_qrels("cranfield_raw/cranqrel.trec.txt");
     int nq=load_queries("cranfield_raw/cran.qry.xml");
@@ -145,6 +158,7 @@ int main (void){
     }
     printf("Longest query: %d characters (query %d)\n", longest, longest_id);
     printf("Queries over 255 characters: %d\n", too_long);
+    //load and clean the 1400 docs
     load_stopwords("stopwords.txt");
     int n=loadDirectory("cranfield",collection, MAX_DOCS);
     if(n<=0){
@@ -163,6 +177,7 @@ int main (void){
     }
     printf("Loaded %d documents, %ld words after cleaning, %d empty\n",n,total_words, empty);
 
+    //check that IDs match file numbers
     for(int i=0; i<n; i++){
         if(collection[i].doc_id==184){
             printf("Doc 184 is file %s\n", collection[i].filename);
@@ -184,7 +199,7 @@ int main (void){
     search_results_init(&res);
     clock_t start=clock();
     for(int q=1; q<=NUM_QUERIES; q++){
-        if(relevant_count[q]==0){
+        if(relevant_count[q]==0){ //no answers for this query: cannot be evaluated
             continue;
         }
         query_parse(query_text[q],&query);
@@ -198,6 +213,7 @@ int main (void){
         if(res.count==0){
             no_results++;
         }
+        //count relevant results in the top 5 and top 10; rr=1/rank of the first relevant result
         int hits5=0, hits10=0;
         double rr=0.0;
         for(int r=0; r<res.count; r++){
@@ -215,6 +231,7 @@ int main (void){
             }
         }
         fprintf(csv, "%d,%d,%d,%d,%d,%d,%.4f,%.4f,%.4f,%.4f\n",q,query.term_count,relevant_count[q],res.count,hits5,hits10,hits5/5.0,hits10/10.0,(double)hits10/relevant_count[q],rr);
+        //add this query's scores to the totals (means are printed at the end)
         sum_p5 += hits5/5.0;
         sum_p10 += hits10/10.0;
         sum_r10 += (double)hits10/relevant_count[q];

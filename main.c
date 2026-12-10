@@ -386,12 +386,13 @@ int main(int argc, char *argv[])
                         printf("Error: \'%s\' is not a valid index file. Current documents kept.\n", path_buf);
                     }else {
                         int loaded;
+                        InvertedIndex temp_index;
                         fclose(check);
                         memset(temp_docs, 0, sizeof(temp_docs));
-                        InvertedIndex temp_index;
                         index_init(&temp_index);
                         loaded = index_load(&temp_index, temp_docs, MAX_DOCS, path_buf);
                         if (loaded < 0) {
+                            index_free(&temp_index);
                             printf("Current documents and index kept.\n");
                         }
                         else {
@@ -401,7 +402,7 @@ int main(int argc, char *argv[])
                                 freeDocuments(app.collection, app.doc_count);
                                 app.doc_count = 0;
                             }
-                            if (loaded >= 0) {
+                            if (loaded > 0) {
                                 memcpy(app.collection, temp_docs, (size_t)loaded * sizeof(Document));
                             }
                             app.doc_count = loaded;
@@ -422,3 +423,5 @@ int main(int argc, char *argv[])
     app_clear_collection(&app);
     return 0;
 }
+
+
