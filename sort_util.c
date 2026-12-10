@@ -2,6 +2,7 @@
 #include <string.h>
 #include "sort_util.h"
 
+//split and merge sorted halves to tmp
 static void merge_sort_rec(char *a, char *tmp, size_t lo, size_t hi,
                            size_t sz, int (*cmp)(const void *, const void *))
 {
@@ -14,6 +15,7 @@ static void merge_sort_rec(char *a, char *tmp, size_t lo, size_t hi,
     merge_sort_rec(a, tmp, lo, mid, sz, cmp);
     merge_sort_rec(a, tmp, mid, hi, sz, cmp);
 
+    //merge sorted subarrays
     i = lo;
     j = mid;
     k = lo;
@@ -27,6 +29,7 @@ static void merge_sort_rec(char *a, char *tmp, size_t lo, size_t hi,
         }
         k++;
     }
+  //copy any remaining elements
     if (i < mid) {
         memcpy(tmp + k * sz, a + i * sz, (mid - i) * sz);
         k += mid - i;
@@ -37,6 +40,7 @@ static void merge_sort_rec(char *a, char *tmp, size_t lo, size_t hi,
     memcpy(a + lo * sz, tmp + lo * sz, (hi - lo) * sz);
 }
 
+//allocate temporary merge buffer and sort base
 int merge_sort(void *base, size_t count, size_t elem_size,
                int (*cmp)(const void *, const void *))
 {
