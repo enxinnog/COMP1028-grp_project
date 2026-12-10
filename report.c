@@ -4,9 +4,31 @@
 #include <string.h>
 #include "search.h"
 
-//compares two words alphabetically
 static int compareWords(const void*a, const void*b){
     return strcmp((const char*)a,(const char*)b);
+}
+
+static int docUniqueTerms(const Document*doc,const InvertedIndex*index){
+    if(doc->words==NULL && index!=NULL && index->built){
+        return index_doc_unique_terms(index,doc->doc_id);
+    }
+    return countUniqueTerms(doc);
+}
+
+static long docFileSize(const Document*doc){
+    FILE*file;
+    long size;
+    if(doc->file_size>0){
+        return doc->file_size;
+    }
+    file=fopen(doc->filepath,"rb");
+    if(file==NULL){
+        return 0;  
+    }
+    fseek(file,0,SEEK_END);
+    size=ftell(file);
+    fclose(file);
+    return (size<0)?0:size;
 }
 
 //write collection statistics to any output
@@ -196,7 +218,7 @@ int saveReportTxt(const char*filename,Document collection[],int doc_count,const 
     fprintf(file,"\n%-5s %-35s %8s %8s %8s\n","ID","File","Terms","Unique","Bytes");
     fprintf(file,"---------------------------------------------------------------\n");
     for(i=0;i<doc_count;i++){
-        fprintf(file,"%-5d %-35.35s %8d %8d %8ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,countUniqueTerms(&collection[i]),collection[i].file_size);
+        fprintf(file,"%-5d %-35.35s %8d %8d %8ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,docUniqueTerms(&collection[i],index),docFileSize(&collection[i]));
     }
     fclose(file);   //always close:save the data to disk
     printf("Report saved to '%s'.\n",filename);
@@ -205,7 +227,7 @@ int saveReportTxt(const char*filename,Document collection[],int doc_count,const 
 
 //save per-document statistics as CSV
 //file names are in quotes in case a name contain a comma
-int saveReportCsv(const char*filename,Document collection[],int doc_count){
+static int saveReportCsvWithIndex(const char*filename,Document collection[],int doc_count,const InvertedIndex*index){
     FILE*file;
     int i;
 
@@ -216,11 +238,15 @@ int saveReportCsv(const char*filename,Document collection[],int doc_count){
     }
     fprintf(file,"doc_id,filename,terms,unique_terms,bytes\n");
     for (i=0;i<doc_count;i++){
-        fprintf(file,"%d,\"%s\",%d,%d,%ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,countUniqueTerms(&collection[i]),collection[i].file_size);
+        fprintf(file,"%d,\"%s\",%d,%d,%ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,docUniqueTerms(&collection[i],index),docFileSize(&collection[i]));
     }
     fclose(file);
     printf("CSV saved to '%s'.\n",filename);
     return 1;
+}
+
+int saveReportCsv(const char*filename,Document collection[],int doc_count){
+    return saveReportCsvWithIndex(filename,collection,doc_count,NULL);
 }
 
 //index statistics calculated from the documents (the same numbers the inverted index must have)
@@ -342,7 +368,7 @@ int saveAllReports(Document collection[],int doc_count,const InvertedIndex*index
         return 0;
     }
     int txt_saved=saveReportTxt("report.txt",collection,doc_count,index);
-    int csv_saved=saveReportCsv("report.csv",collection,doc_count);
+    int csv_saved=saveReportCsvWithIndex("report.csv",collection,doc_count,index);
     return txt_saved&&csv_saved;
 }
 
