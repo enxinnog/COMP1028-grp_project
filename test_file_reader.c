@@ -14,6 +14,7 @@ int main(int argc,char*argv[]){
     printf("Loading folder: %s\n\n",folder);
     doc_count=loadDirectory(folder,collection,MAX_DOCS);
 
+    //nothing loaded (missing folder or no .txt files): stop
     if (doc_count==0){
         printf("No documents loaded.\n");
         return 0;

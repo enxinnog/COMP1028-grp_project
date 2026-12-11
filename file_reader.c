@@ -6,6 +6,7 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <sys/stat.h>
+
 //check if a file name ends with ".txt".
 //case-insensitive.
 static int hasTxtExtension(const char*name){ 
@@ -39,7 +40,7 @@ static int compareNames (const void*a,const void*b){
 }
 
 //skip the UTF-8 "byte order mard" if the file starts with one.
-//no BOM, go back to the start of the file
+//if no BOM, go back to the start of the file
 static void skipBOM(FILE*file){
     unsigned char bom[3];
     if (fread(bom,1,3,file)!=3 || bom[0]!=0xEF || bom[1]!=0xBB || bom[2]!=0xBF){
@@ -153,6 +154,7 @@ static int addName(char***names, int*count,int*cap,const char*name){
 }
 
 //collect the .txt files of dirpath/prefix into names[]
+//prefix is "" for the folder itself, or "sub/" for a subfolder
 static void collectTxtFiles(const char*dirpath,const char*sep,const char*prefix,int depth,char***names,int*count,int*cap){
     char folder[MAX_PATH_LEN];
     DIR*dir;
@@ -179,12 +181,14 @@ static void collectTxtFiles(const char*dirpath,const char*sep,const char*prefix,
             fprintf(stderr,"Warning: Skipping '%s' (file name too long).\n",ent->d_name);
             continue;
         }
+        // a .txt file: remember its name
         if(hasTxtExtension(ent->d_name)){
             if(!addName(names,count,cap,rel)){
                 fprintf(stderr,"Error: Out of memory while listing files.\n");
                 break;
             }
         }
+        // not: if it is a folder and we are not too deep, look inside it
         else if (depth<MAX_SUBDIR_DEPTH){
             n=snprintf(full,sizeof(full),"%s%s%s",dirpath,sep,rel);
             if(n>0&&(size_t)n<sizeof(full)&&isDirectory(full)){
@@ -200,8 +204,8 @@ static void collectTxtFiles(const char*dirpath,const char*sep,const char*prefix,
 }
 
 //load every .txt file in a folder and its subfolders into a collection[]
-//return the number of documents loaded.
-//in alphabetical order of their path. Unreadable files are skipped.
+//in alphabetical order of their path, so the ids are the same on every run
+//unreadable files are skipped. Return the number of documents loaded.
 int loadDirectory(const char*dirpath, Document collection[],int max_docs){
     DIR*dir;
     char**names=NULL;   //dynamic list of .txt file name
@@ -225,7 +229,7 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
     }
     closedir(dir);
 
-    dir_len=strlen(dirpath);
+    dir_len=strlen(dirpath);    // add "/" between folder and file name
     sep=(dirpath[dir_len-1]=='/'||dirpath[dir_len-1]=='\\')?"":"/";
 
     //collect the names of all.txt files, also one folder down
@@ -236,7 +240,7 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         free(names);
         return 0;
     }
-    //sort the name
+    //sort the name so the document ids are same on every run
     qsort(names,(size_t)name_count,sizeof(char*),compareNames);
 
     //load each file and give it the next ID
@@ -255,7 +259,7 @@ int loadDirectory(const char*dirpath, Document collection[],int max_docs){
         }
 
         //build "folder/file.txt"
-        //value>=buffer size, the path will cut off
+        // if snpritf returns>=buffer size, the path did not fit, so skip the file
         n=snprintf(full_path,sizeof(full_path),"%s%s%s",dirpath,sep,names[i]);
         if (n<0||(size_t)n>=sizeof(full_path)){
             fprintf(stderr,"Warning: Skipping '%s' (path too long).\n",names[i]);
@@ -299,7 +303,7 @@ void freeDocuments(Document collection[],int doc_count){
         collection[i].word_count=0;
     }
 }
-//return the document with this ID, or NULL if invalid
+//return the document with this ID, or NULL if the id out of range
 Document*findDocumentById(Document collection[],int doc_count,int doc_id){
     if(doc_id<1||doc_id>doc_count){
         return NULL;
@@ -334,6 +338,7 @@ void viewDocument(const char*filepath){
     fclose(file);
 }
 
+//print only the first max_lines of a file
 void previewDocument(const char*filepath,int max_lines){
     FILE*file;
     char line[256];
@@ -351,6 +356,7 @@ void previewDocument(const char*filepath,int max_lines){
     skipBOM(file);
 
     printf("\n--- Preview: %s (first %d line(s)) ---\n",filepath,max_lines);
+    // count a line only when its end '\n' is reached, so long lines are not counted twice
     while(shown<max_lines&&fgets(line,sizeof line,file)!=NULL){
         fputs(line,stdout);
         if(strchr(line,'\n')!=NULL)shown++;
