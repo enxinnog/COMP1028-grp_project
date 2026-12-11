@@ -8,7 +8,7 @@
 
 static Document collection[MAX_DOCS];
 
-//search, print, then export with the new helper
+// search for one query, print the top 3, then export the results to csv
 static void searchAndExport(const char*query,const char*csvname,int doc_count){
     Query q;
     SearchResults res;
@@ -32,7 +32,7 @@ int main(int argc,char*argv[]){
     int doc_count=loadDirectory(folder,collection,MAX_DOCS);
     if(doc_count==0) return 1;
     load_stopwords("stopwords.txt");
-    for(int i=0;i<doc_count;i++) normalizeDocument(&collection[i]);
+    for(int i=0;i<doc_count;i++) normalizeDocument(&collection[i]); //clean the words like the menu docs
 
     printf("\n--- Test 2: save reports ---\n");
     printf("saveAllReports returned %d\n",saveAllReports(collection,doc_count,NULL));
