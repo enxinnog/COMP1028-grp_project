@@ -423,7 +423,7 @@ void writeTopTerms(FILE*out,const Document*doc,int top_n){
         fprintf(out,"Invalid document ID.\n");
         return;
     }
-    if(doc->words==NULL || doc->word_count>0){
+    if(doc->words==NULL && doc->word_count>0){
         fprintf(out,"Top terms need the document words: load the folder again (option 1).\n");
         return;
     }
