@@ -8,6 +8,8 @@
 
 static Document collection[MAX_DOCS];
 
+// search for one query, print the top 5, copy the ID and scores into arrays
+// and save with saveSearchResultsCsv()
 static void searchAndExport(const char*query,const char*csvname,int doc_count){
     Query q;
     SearchResults res;
@@ -18,6 +20,7 @@ static void searchAndExport(const char*query,const char*csvname,int doc_count){
         return;
     }
     search_print(stdout,&res,collection,doc_count,5);
+    // saveSearchResultsCsv() needs plain arrays, so copy the id and scores out the results
     int*ids=NULL;
     long*scores=NULL;
     if(res.count>0){

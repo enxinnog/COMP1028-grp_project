@@ -4,10 +4,13 @@
 #include <string.h>
 #include "search.h"
 
+// compares two words alphabetically
 static int compareWords(const void*a, const void*b){
     return strcmp((const char*)a,(const char*)b);
 }
 
+// unique terms of one-document for the report table
+// after loading an index file the words are not in memory, so ask the index instead
 static int docUniqueTerms(const Document*doc,const InvertedIndex*index){
     if(doc->words==NULL && index!=NULL && index->built){
         return index_doc_unique_terms(index,doc->doc_id);
@@ -15,6 +18,8 @@ static int docUniqueTerms(const Document*doc,const InvertedIndex*index){
     return countUniqueTerms(doc);
 }
 
+// size of one document in bytes
+// an index file does not store the size, so measure the file again if it is 0
 static long docFileSize(const Document*doc){
     FILE*file;
     long size;
@@ -25,19 +30,21 @@ static long docFileSize(const Document*doc){
     if(file==NULL){
         return 0;  
     }
-    fseek(file,0,SEEK_END);
+    fseek(file,0,SEEK_END);     // jump to the end; position is the size
     size=ftell(file);
     fclose(file);
     return (size<0)?0:size;
 }
 
-//write collection statistics to any output
+// write collection statistics to any output
+// the words are not in memory after loading an index file
+// unique terms and cut_documents shown n/a instead of a false 0
 void writeCollectionStats(FILE*out,Document collection[],int doc_count){
     long total_terms=0;
     int empty_docs=0;
-    int cut_docs=0; //document that hit the MAX_WORDS limit
-    int largest=0;  //index of the biggest document so far
-    int smallest=0; //index of the smallest document so far
+    int cut_docs=0; // document that hit the MAX_WORDS limit
+    int largest=0;  // index of the biggest document so far
+    int smallest=0; // index of the smallest document so far
     int i;
 
     if (doc_count<=0){
@@ -45,13 +52,13 @@ void writeCollectionStats(FILE*out,Document collection[],int doc_count){
         return;
     }
 
-    //one loop over all documents: add up, count, and track max/min
+    // one loop over all documents: add up, count, and track max/min
     for (i=0;i<doc_count;i++){
         total_terms+=collection[i].word_count;
         if(collection[i].word_count==0){
             empty_docs++;
         }
-        //this document was cut at MAX_WORDS when loading
+        // this document was cut at MAX_WORDS when loading
         if(collection[i].was_cut){
             cut_docs++;
         }
@@ -65,7 +72,7 @@ void writeCollectionStats(FILE*out,Document collection[],int doc_count){
     fprintf(out,"\n======================Collection Statistics====================\n");
     fprintf(out,"%-22s %d\n","Documents:",doc_count);
     fprintf(out,"%-22s %d\n","Empty documents:",empty_docs);
-    long unique=countCollectionUniqueTerms(collection,doc_count);
+    long unique=countCollectionUniqueTerms(collection,doc_count);       // 0 mean no words are in memory
     if (unique==0 && total_terms>0){
         fprintf(out,"%-22s %s\n","Cut at MAX_WORDS:", "n/a (loaded from index file)");
     }else{
@@ -83,13 +90,13 @@ void writeCollectionStats(FILE*out,Document collection[],int doc_count){
     fprintf(out,"===============================================================\n");
 }
 
-//print collection statistics on the screen
+// print collection statistics on the screen
 void printCollectionStats(Document collection[],int doc_count){
     writeCollectionStats(stdout,collection,doc_count);
 }
 
-//count how many different words a document has
-//copy the word, sort the copy then count how often a word differs from the one before it
+// count how many different words a document has
+// copy the word, sort the copy then count how often a word differs from the one before it
 int countUniqueTerms(const Document*doc){
     char (*copy)[MAX_WORD_LEN];
     int unique;
@@ -99,7 +106,7 @@ int countUniqueTerms(const Document*doc){
         return 0;
     }
 
-    //work on a copy, so the document's own word order is not changed
+    // work on a copy, so the document's own word order is not changed
     copy=malloc((size_t)doc->word_count*sizeof*copy);
     if(copy==NULL){
         return -1;
@@ -107,19 +114,19 @@ int countUniqueTerms(const Document*doc){
     memcpy(copy, doc->words,(size_t)doc->word_count*sizeof*copy);
     qsort(copy,(size_t)doc->word_count,sizeof*copy,compareWords);   
 
-    unique=1;   //first word is always new
+    unique=1;   // first word is always new
     for(i=1;i<doc->word_count;i++){
         if (strcmp(copy[i],copy[i-1])!=0){
-            unique++;   //different from the previous word
+            unique++;   //d ifferent from the previous word
         }
     }
     free(copy);
     return unique;
 }
 
-//print one row per document
-//shows at most max_rows rows so big collections don't flood the console;
-//the full table goes to report.csv.
+// print one row per document
+// shows at most max_rows rows so big collections don't flood the console;
+// the full table goes to report.csv.
 void printDocumentStats(Document collection[],int doc_count,int max_rows){
     int i;
     int rows;
@@ -140,7 +147,7 @@ void printDocumentStats(Document collection[],int doc_count,int max_rows){
     }
 }
 
-//print the statistics of a single document
+// print the statistics of a single document
 void printOneDocumentStats(const Document*doc){
     if (doc==NULL){
         printf("Invalid document ID.\n");
@@ -154,6 +161,8 @@ void printOneDocumentStats(const Document*doc){
     printf("=============================================\n");
 }
 
+// count the differenct words in the whole collection
+// copy all words into array and sort it, count where the word changes
 long countCollectionUniqueTerms(Document collection[],int doc_count){
     char (*all)[MAX_WORD_LEN];
     long total=0;
@@ -162,7 +171,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
     long i;
     int d;
 
-    //how many words in total? (to know how much memory we need)
+    // how many words in total?
     for(d=0;d<doc_count;d++){
         if(collection[d].words==NULL) continue;
         total+=collection[d].word_count;
@@ -171,7 +180,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
         return 0;
     }
 
-    //one big list for every word in the collection
+    // one big list for every word in the collection
     all=malloc((size_t)total*sizeof*all);
     if(all==NULL){
         return -1;
@@ -182,7 +191,7 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
         pos+=collection[d].word_count;
     }
 
-    //sort, then count where the word changes
+    // sort, then count where the word changes
     qsort(all,(size_t)total,sizeof*all,compareWords);
     unique=1;
     for(i=1;i<total;i++){
@@ -194,13 +203,13 @@ long countCollectionUniqueTerms(Document collection[],int doc_count){
     return unique;
 }
 
-//save statistics as a readable text report
-//return 1 on success, 0 if the file cannot be created
+// save statistics as a readable text report
+// return 1 on success, 0 if the file cannot be created
 int saveReportTxt(const char*filename,Document collection[],int doc_count,const InvertedIndex*index){
     FILE*file;
     int i;
 
-    file=fopen(filename,"w");   //create new / overwrite old
+    file=fopen(filename,"w");   // create new / overwrite old
     if (file==NULL){
         printf("Error: Cannot create '%s'.\n",filename);
         return 0;
@@ -214,19 +223,20 @@ int saveReportTxt(const char*filename,Document collection[],int doc_count,const 
     }
     
 
-    //full table: All document
+    // full table: one row per document
     fprintf(file,"\n%-5s %-35s %8s %8s %8s\n","ID","File","Terms","Unique","Bytes");
     fprintf(file,"---------------------------------------------------------------\n");
     for(i=0;i<doc_count;i++){
         fprintf(file,"%-5d %-35.35s %8d %8d %8ld\n",collection[i].doc_id,collection[i].filename,collection[i].word_count,docUniqueTerms(&collection[i],index),docFileSize(&collection[i]));
     }
-    fclose(file);   //always close:save the data to disk
+    fclose(file);   // always close: save the data to disk
     printf("Report saved to '%s'.\n",filename);
     return 1;
 }
 
-//save per-document statistics as CSV
-//file names are in quotes in case a name contain a comma
+// save per-document statistics as CSV
+// file names are in quotes in case a name contain a comma
+// index may be NULL, used for unique terms after loading a index file
 static int saveReportCsvWithIndex(const char*filename,Document collection[],int doc_count,const InvertedIndex*index){
     FILE*file;
     int i;
@@ -245,21 +255,22 @@ static int saveReportCsvWithIndex(const char*filename,Document collection[],int 
     return 1;
 }
 
+// save as before for other callers
 int saveReportCsv(const char*filename,Document collection[],int doc_count){
     return saveReportCsvWithIndex(filename,collection,doc_count,NULL);
 }
 
-//index statistics calculated from the documents (the same numbers the inverted index must have)
-//per term, and the term found in the most document
+// index statistics calculated from the documents (the same numbers the inverted index must have)
+// per term, and the term found in the most document
 void writeIndexStats(FILE*out, Document collection[],int doc_count){
-    char (*list)[MAX_WORD_LEN]; //one entry per (term,document)pair=posting
-    char(*copy)[MAX_WORD_LEN];  //one document's words, for sorting
+    char (*list)[MAX_WORD_LEN]; // one entry per (term,document)pair=posting
+    char(*copy)[MAX_WORD_LEN];  // one document's words, for sorting
     long total=0;
     long postings=0;
     long terms=0;
-    long run=0; //how many times the current term repeats
-    long longest=0; //longest run so far
-    long longest_at=0;  //where that run ends in the list
+    long run=0; // how many times the current term repeats
+    long longest=0; // longest run so far
+    long longest_at=0;  // where that run ends in the list
     long i;
     int d,w;
 
@@ -280,7 +291,7 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
         return;
     }
 
-    //each document's UNIQUE terms go into one big list
+    // each document's UNIQUE terms go into one big list
     for (d=0;d<doc_count;d++){
         int n=collection[d].word_count;
         if(n==0 || collection[d].words==NULL){
@@ -289,20 +300,20 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
         memcpy(copy,collection[d].words,(size_t)n*sizeof*copy);
         qsort(copy,(size_t)n,sizeof*copy,compareWords);
         for (w=0;w<n;w++){
-            if(w==0 || strcmp(copy[w],copy[w-1])!=0){   //skip repeats in this doc
+            if(w==0 || strcmp(copy[w],copy[w-1])!=0){   // skip repeats in this doc
                 strcpy(list[postings],copy[w]);
                 postings++;
             }
         }
     }
-    //sort the big list, then count terms and the longest run
+    // sort the big list, then count terms and the longest run
     qsort(list,(size_t)postings,sizeof*list,compareWords);
     for(i=0;i<postings;i++){
         if (i==0||strcmp(list[i],list[i-1])!=0){
-            terms++;        //a new term starts
+            terms++;        // a new term starts
             run=1;
         } else{
-            run++;      //same term, another document
+            run++;      // same term, another document
         }
         if (run>longest){
             longest=run;
@@ -320,20 +331,20 @@ void writeIndexStats(FILE*out, Document collection[],int doc_count){
     free(copy);
 }
 
-//write test inside quotes for CSV
+// write test inside quotes for CSV
 static void writeCsvText(FILE*file,const char*text){
     fputc('"',file);
     for(;*text!='\0';text++){
         if (*text=='"'){
-            fputc('"',file);    //double the quote
+            fputc('"',file);    // double the quote
         }
         fputc(*text,file);
     }
     fputc('"',file);
 }
 
-//save ranked search results as CSV: query, rank, doc_id, filename, score
-//doc_ids[] and scores[] must already be sorted best first
+// save ranked search results as CSV: query, rank, doc_id, filename, score
+// doc_ids[] and scores[] must already be sorted best first
 int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[],const long scores[],int count,Document collection[],int doc_count){
     FILE*file;
     Document*doc;
@@ -344,12 +355,12 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
         printf("Error: Cannot create '%s'.\n",filename);
         return 0;
     }
-    fprintf(file,"query,rank,doc_id,filename,score\n");    //header row
+    fprintf(file,"query,rank,doc_id,filename,score\n");    // header row
     for(i=0;i<count;i++){
-        doc=findDocumentById(collection,doc_count,doc_ids[i]);  //ID->file name
+        doc=findDocumentById(collection,doc_count,doc_ids[i]);  // ID->file name
         writeCsvText(file,query);
-        fprintf(file,",%d,%d,",i+1,doc_ids[i]); //rank starts at 1
-        writeCsvText(file,doc!=NULL?doc->filename:"?"); //"?" if ID is invalid
+        fprintf(file,",%d,%d,",i+1,doc_ids[i]); // rank starts at 1
+        writeCsvText(file,doc!=NULL?doc->filename:"?"); // "?" if ID is invalid
         fprintf(file,",%ld\n",scores[i]);
     }
     fclose(file);
@@ -361,7 +372,7 @@ int saveSearchResultsCsv(const char*filename,const char*query,const int doc_ids[
     return 1;
 }
 
-//save both report files at once(for the menu)
+// save both report files at once(for the menu)
 int saveAllReports(Document collection[],int doc_count,const InvertedIndex*index){
     if(doc_count<=0){
         printf("No document loaded. Load a collection first.\n");
@@ -372,7 +383,7 @@ int saveAllReports(Document collection[],int doc_count,const InvertedIndex*index
     return txt_saved&&csv_saved;
 }
 
-//save one search's ranked results as CSV (for the menu)
+// save one search's ranked results as CSV (for the menu)
 int exportSearchResults(const char*filename,const SearchResults*res,Document collection[],int doc_count){
     int*ids=NULL;
     long*scores=NULL;
@@ -401,11 +412,13 @@ int exportSearchResults(const char*filename,const SearchResults*res,Document col
     return csv_saved;
 }
 
+// one term and how many times it appears in a document
 typedef struct{
     char term[MAX_WORD_LEN];
     int count;
 }TermCount;
 
+// order for the top-terms chart: higher count first, ties in alphabetical order
 static int compareTermCount(const void*a,const void*b){
     const TermCount*x=(const TermCount*)a;
     const TermCount*y=(const TermCount*)b;
@@ -413,6 +426,8 @@ static int compareTermCount(const void*a,const void*b){
     return strcmp(x->term,y->term);
 }
 
+// print the top_n most frequency terms of one document as a text bar chart (option 6)
+// sort a copy of the words, count runs of the same word, then sort the counts
 void writeTopTerms(FILE*out,const Document*doc,int top_n){
     char(*copy)[MAX_WORD_LEN];
     TermCount*counts;
@@ -423,7 +438,15 @@ void writeTopTerms(FILE*out,const Document*doc,int top_n){
         fprintf(out,"Invalid document ID.\n");
         return;
     }
-    if(doc->words==NULL || doc->word_count==0){
+
+    // words not in memory (document come from an index file)
+    if(doc->words==NULL && doc->word_count>0){
+        fprintf(out,"Top terms need the document words: load the folder again (option 1).\n");
+        return;
+    }
+
+    // the document really has no words
+    if (doc->words==NULL || doc->word_count==0){
         fprintf(out,"'%s' has no terms to summarise.\n",doc->filename);
         return;
     }
@@ -441,6 +464,7 @@ void writeTopTerms(FILE*out,const Document*doc,int top_n){
 
     memcpy(copy,doc->words,(size_t)n*sizeof*copy);
     qsort(copy,(size_t)n,sizeof*copy,compareWords);
+    // count runs of the same word in the sorted copy
     unique=0;
     for(i=0;i<n;i++){
         if(i==0||strcmp(copy[i],copy[i-1])!=0){
@@ -468,10 +492,12 @@ void writeTopTerms(FILE*out,const Document*doc,int top_n){
     free(counts);
 }
 
+// remember the term with longest posting list
 typedef struct{
     const IndexNode*best;
 }LongestCtx;
 
+// called for every node of the tree: keep the one found in the most documents
 static void findLongest(const IndexNode*node, void*context){
     LongestCtx*ctx=(LongestCtx*)context;
     if(ctx->best==NULL || node->doc_freq>ctx->best->doc_freq){
@@ -479,6 +505,7 @@ static void findLongest(const IndexNode*node, void*context){
     }
 }
 
+// index statistics read directly from the built or loaded index
 void writeIndexStatsFromIndex(FILE*out,const InvertedIndex*index){
     LongestCtx ctx={NULL};
     if(out==NULL) return;
