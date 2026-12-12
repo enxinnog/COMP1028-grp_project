@@ -6,7 +6,7 @@
 #include "tokenizer.h"
 
 #define MAX_QUERY_LEN 256 //max characters for query text
-#define MAX_QUERY_TERMS 32    //max characters for each term in query
+#define MAX_QUERY_TERMS 32    //max number of terms
 
 //parsed query
 typedef struct {
